@@ -39,6 +39,15 @@ jobs:
           echo "${{ secrets.CLAVE_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/clave-release.jks"
           ls -la "$RUNNER_TEMP/clave-release.jks"
 
+      - name: Cache de Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Build release APK
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
