@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="about">Acerca de</string>
-    <string name="add_folder">Añadir carpeta</string>
+    <string name="add_folder">Añadir bóveda</string>
     <string name="add_item">Añadir elemento</string>
     <string name="an_error_has_occurred">Ha ocurrido un error.</string>
     <string name="back">Atrás</string>
@@ -14,17 +14,17 @@
     <string name="deleting">Eliminando…</string>
     <string name="do_you_really_want_to_delete">¿Seguro que quieres eliminarlo? Esto no puedes deshacerse.</string>
     <string name="edit">Editar</string>
-    <string name="edit_folder">Editar carpeta</string>
+    <string name="edit_folder">Editar bóveda</string>
     <string name="email">Correo electrónico</string>
     <string name="email_address">Dirección de correo electrónico</string>
     <string name="enter_pin">Introduce to código PIN.</string>
     <string name="favorites">Favoritos</string>
-    <string name="folder">Carpeta</string>
-    <string name="folder_created">Nueva carpeta creada.</string>
-    <string name="folder_deleted">Carpeta eliminada.</string>
-    <string name="folder_none">Sin carpeta</string>
-    <string name="folder_updated">Carpeta guardada</string>
-    <string name="folders">Carpetas</string>
+    <string name="folder">Bóveda</string>
+    <string name="folder_created">Nueva bóveda creada.</string>
+    <string name="folder_deleted">Bóveda eliminada.</string>
+    <string name="folder_none">Sin bóveda</string>
+    <string name="folder_updated">Bóveda guardada</string>
+    <string name="folders">Bóvedas</string>
     <string name="hide">Ocultar</string>
     <string name="internet_connection_required_message">Por favor, conéctate a Internet antes de continuar.</string>
     <string name="internet_connection_required_title">Conexión a Internet requerida</string>
@@ -43,8 +43,8 @@
     <string name="master_password_required">Contraseña maestra (requerido)</string>
     <string name="new_master_password_required">Nueva contraseña maestra (requerido)</string>
     <string name="more_options">Más opciones</string>
-    <string name="my_folder">Mi carpeta</string>
-    <string name="my_folders">Mis carpetas</string>
+    <string name="my_folder">Mi bóveda</string>
+    <string name="my_folders">Mis bóvedas</string>
     <string name="my_vault">Mi caja fuerte</string>
     <string name="name">Nombre</string>
     <string name="item_name_required">Nombre del item (requerido)</string>
@@ -294,7 +294,7 @@ El escaneo se realizará automáticamente.</string>
     <string name="shared_folders">Carpetas compartidas</string>
     <string name="no_items_collection">No hay elementos en esta colección.</string>
     <string name="there_are_no_items_in_this_shared_folder">No hay ningún elemento en esta carpeta compartida.</string>
-    <string name="no_items_folder">No hay elementos en esta carpeta.</string>
+    <string name="no_items_folder">No hay elementos en esta bóveda.</string>
     <string name="no_items_trash">No hay elementos en la papelera.</string>
     <string name="autofill_accessibility_summary">Ayuda a rellenar los campos de nombre de usuario y contraseña en otras aplicaciones y en la web.</string>
     <string name="autofill_service_description">El servicio de autocompletar de Bitwarden utiliza el Marco de Autocompletar de Android para ayudarte a completar información de inicios de sesión en otras aplicaciones en tu dispositivo.</string>
@@ -364,7 +364,7 @@ El escaneo se realizará automáticamente.</string>
     <string name="clear">Limpiar</string>
     <string name="open_calendar">abrir el calendario</string>
     <string name="generator">Generador</string>
-    <string name="no_folders_to_list">No hay carpetas que listar.</string>
+    <string name="no_folders_to_list">No hay bóvedas que listar.</string>
     <string name="fingerprint_phrase">Frase de huella digital</string>
     <string name="your_accounts_fingerprint">Frase de la huella digital de su cuenta</string>
     <string name="export_vault">Exportar caja fuerte</string>
@@ -991,7 +991,7 @@ seleccione Agregar TOTP para almacenar la clave de forma segura</string>
     <string name="use_vivaldi_autofill_integration">Utiliza la integración de autocompletado de Vivaldi</string>
     <string name="improves_login_filling_for_supported_websites_on_selected_browsers">Mejora el completado de inicios de sesión en sitios web soportados en navegadores seleccionados. Una vez activado, serás dirigido a los ajustes del navegador para activar el autocompletado de terceros.</string>
     <string name="show_more">Mostrar más</string>
-    <string name="no_folder">Sin carpeta</string>
+    <string name="no_folder">Sin bóveda</string>
     <string name="show_less">Mostrar menos</string>
     <string name="add_field">Añadir campo</string>
     <string name="share_error_details">Compartir detalles del error</string>

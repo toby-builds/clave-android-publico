@@ -737,7 +737,7 @@ private fun FolderSelectionBottomSheetContent(
             Spacer(modifier = Modifier.height(12.dp))
         }
         // Clave: primera opcion, dejar el elemento sin carpeta.
-        item(key = "clave_sin_carpeta") {
+        item(key = "clave_sin_boveda") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -754,7 +754,7 @@ private fun FolderSelectionBottomSheetContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Sin carpeta",
+                    text = "Sin bóveda",
                     color = BitwardenTheme.colorScheme.text.primary,
                     style = BitwardenTheme.typography.bodyLarge,
                     modifier = Modifier.weight(weight = 1f),

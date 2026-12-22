@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="about">About</string>
-    <string name="add_folder">Add folder</string>
+    <string name="add_folder">Add vault</string>
     <string name="add_item">Add item</string>
     <string name="an_error_has_occurred">An error has occurred</string>
     <string name="back">Back</string>
@@ -16,17 +16,17 @@
     <string name="clave_nuevo">Nuevo</string>
     <string name="clave_categorias">Categorías</string>
     <string name="edit">Edit</string>
-    <string name="edit_folder">Edit folder</string>
+    <string name="edit_folder">Edit vault</string>
     <string name="email">Email</string>
     <string name="email_address">Email address</string>
     <string name="enter_pin">Enter your PIN code</string>
     <string name="favorites">Favorites</string>
-    <string name="folder">Folder</string>
-    <string name="folder_created">New folder created</string>
-    <string name="folder_deleted">Folder deleted.</string>
-    <string name="folder_none">No Folder</string>
-    <string name="folder_updated">Folder saved</string>
-    <string name="folders">Folders</string>
+    <string name="folder">Vault</string>
+    <string name="folder_created">New vault created</string>
+    <string name="folder_deleted">Vault deleted.</string>
+    <string name="folder_none">No vault</string>
+    <string name="folder_updated">Vault saved</string>
+    <string name="folders">Vaults</string>
     <string name="hide">Hide</string>
     <string name="internet_connection_required_message">Please connect to the internet before continuing.</string>
     <string name="internet_connection_required_title">Internet connection required</string>
@@ -45,8 +45,8 @@
     <string name="master_password_required">Master password (required)</string>
     <string name="new_master_password_required">New master password (required)</string>
     <string name="more_options">More options</string>
-    <string name="my_folder">My folder</string>
-    <string name="my_folders">My folders</string>
+    <string name="my_folder">My vault</string>
+    <string name="my_folders">My vaults</string>
     <string name="my_vault">My vault</string>
     <string name="name">Name</string>
     <string name="item_name_required">Item name (required)</string>
@@ -296,7 +296,7 @@ Scanning will happen automatically.</string>
     <string name="shared_folders">Shared folders</string>
     <string name="no_items_collection">There are no items in this collection.</string>
     <string name="there_are_no_items_in_this_shared_folder">There are no items in this shared folder.</string>
-    <string name="no_items_folder">There are no items in this folder.</string>
+    <string name="no_items_folder">There are no items in this vault.</string>
     <string name="no_items_trash">There are no items in the trash.</string>
     <string name="autofill_accessibility_summary">Assist with filling username and password fields in other apps and on the web.</string>
     <string name="autofill_service_description">The Bitwarden autofill service uses the Android Autofill Framework to assist in filling login information into other apps on your device.</string>
@@ -366,7 +366,7 @@ Scanning will happen automatically.</string>
     <string name="clear">Clear</string>
     <string name="open_calendar">open calendar</string>
     <string name="generator">Generator</string>
-    <string name="no_folders_to_list">There are no folders to list.</string>
+    <string name="no_folders_to_list">There are no vaults to list.</string>
     <string name="fingerprint_phrase">Fingerprint phrase</string>
     <string name="your_accounts_fingerprint">Your account’s fingerprint phrase</string>
     <string name="export_vault">Export vault</string>
@@ -993,7 +993,7 @@ Do you want to switch to this account?</string>
     <string name="use_vivaldi_autofill_integration">Use Vivaldi autofill integration</string>
     <string name="improves_login_filling_for_supported_websites_on_selected_browsers">Improves login filling for supported websites on selected browsers. Once enabled, you’ll be directed to browser settings to enable third-party autofill.</string>
     <string name="show_more">Show more</string>
-    <string name="no_folder">No folder</string>
+    <string name="no_folder">No vault</string>
     <string name="show_less">Show less</string>
     <string name="add_field">Add field</string>
     <string name="share_error_details">Share error details</string>
