@@ -39,7 +39,7 @@ jobs:
           emulator-boot-timeout: 1800
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off
           script: |
-            mkdir -p shots && adb shell wm size 720x1280 && adb shell wm density 320 && adb install -r $(ls out/*.apk | head -1) && sleep 5 && adb shell monkey -p com.tobybuilds.clave -c android.intent.category.LAUNCHER 1 || adb shell monkey -p com.x8bit.bitwarden -c android.intent.category.LAUNCHER 1 || adb shell monkey -p com.x8bit.bitwarden.dev -c android.intent.category.LAUNCHER 1 ; sleep 120 ; adb shell input keyevent 4 ; sleep 5 ; adb exec-out screencap -p > shots/01-acceso.png ; adb shell uiautomator dump /sdcard/ui1.xml ; adb pull /sdcard/ui1.xml shots/ui1.xml ; sleep 2 ; adb shell dumpsys window | grep -i mCurrentFocus ; adb exec-out screencap -p > shots/02-acceso.png ; ls -la shots
+            mkdir -p shots && adb install -r $(ls out/*.apk | head -1) && sleep 5 && adb shell monkey -p com.tobybuilds.clave -c android.intent.category.LAUNCHER 1 ; sleep 30 ; adb exec-out screencap -p > shots/01-acceso.png ; sleep 60 ; adb exec-out screencap -p > shots/02-acceso.png ; adb shell uiautomator dump /sdcard/ui1.xml ; adb pull /sdcard/ui1.xml shots/ui1.xml ; adb shell dumpsys window | grep -i mCurrentFocus > shots/foco.txt ; adb logcat -d -t 400 | grep -i -E "tobybuilds|AndroidRuntime|FATAL" | tail -60 > shots/logcat.txt ; ls -la shots
 
       - name: Subir capturas
         if: always()
