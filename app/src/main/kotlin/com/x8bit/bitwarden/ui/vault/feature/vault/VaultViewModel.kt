@@ -2348,8 +2348,9 @@ data class VaultState(
             val favoriteItems: List<VaultItem>,
             val folderItems: List<FolderItem>,
             val noFolderItems: List<VaultItem>,
-            // Clave: lo creado o modificado hace poco, lo mas nuevo primero (va arriba de la lista).
-            val recentItems: List<VaultItem> = emptyList(),
+            // Clave: grupos por fecha de la lista, como la Clave vieja. Lo mas nuevo primero.
+            val todayItems: List<VaultItem> = emptyList(),
+            val lastTwoWeeksItems: List<VaultItem> = emptyList(),
             // Clave: carpeta de cada elemento, para poder filtrar por boveda en la pantalla principal.
             val folderIdByItemId: Map<String, String?> = emptyMap(),
             val collectionItems: List<CollectionItem>,

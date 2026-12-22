@@ -204,18 +204,23 @@ private fun LazyListScope.claveFlatSection(
     }
     val favoritos = state.favoriteItems.filter(matchesFolder)
     val favoritosIds = favoritos.map { it.id }.toSet()
-    // Clave: lo creado o modificado hace poco va arriba, lo mas nuevo primero, como en Proton.
-    val recientes = state
-        .recentItems
+    // Clave: los mismos grupos por fecha de la Clave vieja: Hoy, Ultimas dos semanas y el resto.
+    val hoy = state
+        .todayItems
         .filter(matchesFolder)
         .filterNot { it.id in favoritosIds }
-    val recientesIds = recientes.map { it.id }.toSet()
+    val hoyIds = hoy.map { it.id }.toSet()
+    val dosSemanas = state
+        .lastTwoWeeksItems
+        .filter(matchesFolder)
+        .filterNot { it.id in favoritosIds || it.id in hoyIds }
+    val dosSemanasIds = dosSemanas.map { it.id }.toSet()
     // Clave: el resto sigue en orden alfabetico, sin repetir los de arriba.
     val resto = state
         .noFolderItems
         .filter(matchesFolder)
-        .filterNot { it.id in favoritosIds || it.id in recientesIds }
-    if (favoritos.isEmpty() && recientes.isEmpty() && resto.isEmpty()) return
+        .filterNot { it.id in favoritosIds || it.id in hoyIds || it.id in dosSemanasIds }
+    if (favoritos.isEmpty() && hoy.isEmpty() && dosSemanas.isEmpty() && resto.isEmpty()) return
 
     claveItems(
         items = favoritos,
@@ -224,16 +229,28 @@ private fun LazyListScope.claveFlatSection(
         customIcons = customIcons,
         keyPrefix = "fav",
     )
-    if (recientes.isNotEmpty()) {
-        item(key = "clave_header_recientes") {
-            ClaveListHeader(label = "Recientes")
+    if (hoy.isNotEmpty()) {
+        item(key = "clave_header_hoy") {
+            ClaveListHeader(label = "Hoy")
         }
         claveItems(
-            items = recientes,
+            items = hoy,
             onVaultItemClick = onVaultItemClick,
             onVaultItemOverflowOptionClick = onVaultItemOverflowOptionClick,
             customIcons = customIcons,
-            keyPrefix = "reciente",
+            keyPrefix = "hoy",
+        )
+    }
+    if (dosSemanas.isNotEmpty()) {
+        item(key = "clave_header_dos_semanas") {
+            ClaveListHeader(label = "Últimas dos semanas")
+        }
+        claveItems(
+            items = dosSemanas,
+            onVaultItemClick = onVaultItemClick,
+            onVaultItemOverflowOptionClick = onVaultItemOverflowOptionClick,
+            customIcons = customIcons,
+            keyPrefix = "dossemanas",
         )
     }
     claveItems(

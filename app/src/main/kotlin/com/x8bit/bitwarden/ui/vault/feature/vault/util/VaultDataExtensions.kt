@@ -24,13 +24,14 @@ import com.x8bit.bitwarden.ui.vault.feature.vault.VaultState
 import com.x8bit.bitwarden.ui.vault.feature.vault.model.VaultFilterType
 import kotlinx.collections.immutable.persistentListOf
 import java.time.Instant
-import java.time.temporal.ChronoUnit
+import java.time.LocalDate
+import java.time.ZoneId
 
 private const val ANDROID_URI = "androidapp://"
 private const val IOS_URI = "iosapp://"
 
-// Clave: cuantos dias cuenta un elemento como "reciente" para ir arriba de la lista.
-private const val CLAVE_RECENT_DAYS = 7L
+// Clave: cuantos dias abarca el grupo "Ultimas dos semanas" de la lista.
+private const val CLAVE_TWO_WEEKS_DAYS = 14L
 
 /**
  * Transforms [VaultData] into [VaultState.ViewState] using the given [vaultFilterType].
@@ -103,24 +104,33 @@ fun VaultData.toViewState(
         val itemTypesCount: Int = CipherType.entries.size
         // Clave: la lista plana de la boveda muestra todos los elementos de la cuenta,
         // esten o no dentro de una carpeta o de una coleccion.
-        // Clave: primero lo que se creo o se modifico en los ultimos dias, lo mas nuevo arriba.
-        val recentCutoff: Instant = Instant
-            .now()
-            .minus(CLAVE_RECENT_DAYS, ChronoUnit.DAYS)
-        val recentItems = activeDecryptedCipherViews
-            .filter { it.revisionDate.isAfter(recentCutoff) }
+        // Clave: la lista se agrupa por fecha como la Clave vieja: Hoy, Ultimas dos semanas y el resto.
+        val zoneId: ZoneId = ZoneId.systemDefault()
+        val today: LocalDate = LocalDate.now(zoneId)
+        val startOfToday: Instant = today.atStartOfDay(zoneId).toInstant()
+        val startOfTwoWeeks: Instant = today
+            .minusDays(CLAVE_TWO_WEEKS_DAYS)
+            .atStartOfDay(zoneId)
+            .toInstant()
+        val toVaultItem: (CipherListView) -> VaultState.ViewState.VaultItem? = { view ->
+            view.toVaultItemOrNull(
+                hasMasterPassword = hasMasterPassword,
+                isIconLoadingDisabled = isIconLoadingDisabled,
+                baseIconUrl = baseIconUrl,
+                isPremiumUser = isPremium,
+                hasDecryptionError = false,
+                isVfo1FoundationEnabled = isVfo1FoundationEnabled,
+            )
+        }
+        val todayItems: List<VaultState.ViewState.VaultItem> = activeDecryptedCipherViews
+            .filter { it.revisionDate >= startOfToday }
             .sortedByDescending { it.revisionDate }
-            .mapNotNull {
-                it.toVaultItemOrNull(
-                    hasMasterPassword = hasMasterPassword,
-                    isIconLoadingDisabled = isIconLoadingDisabled,
-                    baseIconUrl = baseIconUrl,
-                    isPremiumUser = isPremium,
-                    hasDecryptionError = false,
-                    isVfo1FoundationEnabled = isVfo1FoundationEnabled,
-                )
-            }
-        val recentItemIds: Set<String> = recentItems.map { it.id }.toSet()
+            .mapNotNull(toVaultItem)
+        val lastTwoWeeksItems: List<VaultState.ViewState.VaultItem> = activeDecryptedCipherViews
+            .filter { it.revisionDate < startOfToday && it.revisionDate >= startOfTwoWeeks }
+            .sortedByDescending { it.revisionDate }
+            .mapNotNull(toVaultItem)
+        val recentItemIds: Set<String> = (todayItems + lastTwoWeeksItems).map { it.id }.toSet()
         // Clave: el resto de la lista, sin repetir los recientes, en orden alfabetico.
         val noFolderItems = activeDecryptedCipherViews
             .mapNotNull {
@@ -228,7 +238,8 @@ fun VaultData.toViewState(
             noFolderItems = noFolderItems
                 .takeIf { shouldShowUnGroupedItems }
                 .orEmpty(),
-            recentItems = recentItems,
+            todayItems = todayItems,
+            lastTwoWeeksItems = lastTwoWeeksItems,
             folderIdByItemId = folderIdByItemId,
             collectionItems = filteredCollectionViewList
                 .filter { it.id != null }
