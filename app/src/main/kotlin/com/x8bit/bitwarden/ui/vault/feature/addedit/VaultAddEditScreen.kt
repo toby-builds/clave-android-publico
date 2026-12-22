@@ -711,6 +711,11 @@ private fun FolderSelectionBottomSheet(
             onOptionSelected = {
                 selectedOptionState = it
             },
+            // Clave: quitar la carpeta al elemento (dejarlo sin carpeta).
+            onClearFolder = {
+                handlers.onChangeToExistingFolder(null)
+                handlers.onDismissBottomSheet()
+            },
         )
     }
 }
@@ -721,6 +726,7 @@ private fun FolderSelectionBottomSheetContent(
     options: ImmutableList<String>,
     selectedOption: String,
     onOptionSelected: (String) -> Unit,
+    onClearFolder: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -730,13 +736,38 @@ private fun FolderSelectionBottomSheetContent(
         item {
             Spacer(modifier = Modifier.height(12.dp))
         }
+        // Clave: primera opcion, dejar el elemento sin carpeta.
+        item(key = "clave_sin_carpeta") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 60.dp)
+                    .cardStyle(
+                        cardStyle = CardStyle.Top(),
+                        paddingHorizontal = 16.dp,
+                        onClick = onClearFolder,
+                    )
+                    .semantics(mergeDescendants = true) {
+                        this.role = Role.Button
+                    },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Sin carpeta",
+                    color = BitwardenTheme.colorScheme.text.primary,
+                    style = BitwardenTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(weight = 1f),
+                )
+            }
+        }
         itemsIndexed(options) { index, option ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 60.dp)
                     .cardStyle(
-                        cardStyle = if (index == 0) CardStyle.Top() else CardStyle.Middle(),
+                        cardStyle = CardStyle.Middle(),
                         paddingHorizontal = 16.dp,
                         onClick = { onOptionSelected(option) },
                     )
