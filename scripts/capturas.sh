@@ -119,16 +119,21 @@ adb shell cat /sdcard/sheet.xml > shots/selector-ui.xml || true
 sleep 4
 adb exec-out screencap -p > shots/08-selector.png
 
-# La hoja del "+" (boton central de la barra de abajo).
+# La hoja de tipos del "+" (boton central de la barra de abajo).
 adb shell input keyevent 4 || true
 sleep 3
 adb shell input keyevent 4 || true
 sleep 4
 adb shell input tap 360 1576 || true
 sleep 8
-adb exec-out screencap -p > shots/09-hoja-mas.png
+adb exec-out screencap -p > shots/09-hoja-tipos.png
 adb shell uiautomator dump /sdcard/hoja.xml || true
 adb shell cat /sdcard/hoja.xml > shots/hoja-ui.xml || true
+
+# La hoja "Mas", desde la fila del final.
+python3 scripts/ui_tap.py text "Más" || true
+sleep 7
+adb exec-out screencap -p > shots/09b-hoja-mas.png
 
 # El cajon con los iconos nuevos, crear boveda y editar boveda.
 adb shell input keyevent 4 || true
