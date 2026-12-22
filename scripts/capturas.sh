@@ -12,6 +12,8 @@ adb shell wm size 720x1280 || true
 adb shell wm density 320 || true
 # Clave: modo oscuro, para comparar con el video de Proton.
 adb shell cmd uimode night yes || true
+adb shell settings put secure ui_night_mode 2 || true
+adb shell cmd uimode night
 adb install -r "$APK" || exit 1
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 sleep 35
