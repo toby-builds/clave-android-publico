@@ -25,7 +25,10 @@ fun EnvironmentUrlDataJson.toEnvironmentUrls(): Environment =
  * the US environment.
  */
 fun EnvironmentUrlDataJson?.toEnvironmentUrlsOrDefault(): Environment =
-    this?.toEnvironmentUrls()
+    this
+        // Clave: si quedo guardado el servidor de pruebas, se ignora y manda el definitivo.
+        ?.takeUnless { it.base.contains("avisos-prueba", ignoreCase = true) }
+        ?.toEnvironmentUrls()
         // Clave: el servidor definitivo de Toby va puesto de fabrica.
         ?: Environment.SelfHosted(
             environmentUrlData = EnvironmentUrlDataJson(

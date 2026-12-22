@@ -69,7 +69,8 @@ internal class EnvironmentRepositoryImpl(
         val urls = environmentDiskSource
             .getPreAuthEnvironmentUrlDataForEmail(userEmail)
             ?: return false
-        environment = urls.toEnvironmentUrls()
+        // Clave: el servidor de pruebas guardado no vale; se usa el de fabrica.
+        environment = urls.toEnvironmentUrlsOrDefault()
         return true
     }
 
