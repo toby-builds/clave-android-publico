@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -73,6 +75,9 @@ private data class ClaveCreateOption(
     val title: String,
     val description: String,
     val iconRes: Int,
+    // Clave: colores medidos de la captura de Proton Pass (circulo y icono por tipo).
+    val circleColor: Long,
+    val iconTint: Long,
 )
 
 private val CLAVE_MAIN_OPTIONS: List<ClaveCreateOption> = listOf(
@@ -81,36 +86,48 @@ private val CLAVE_MAIN_OPTIONS: List<ClaveCreateOption> = listOf(
         title = "Inicio de sesión",
         description = "Agregue detalles de inicio de sesión para una aplicación o sitio web",
         iconRes = BitwardenDrawable.ic_login_item,
+        circleColor = 0xFF2F284A,
+        iconTint = 0xFFB396F0,
     ),
     ClaveCreateOption(
         choice = ClaveCreateChoice.GeneratorAlias,
         title = "Alias",
         description = "Obtenga un alias de correo para usar en aplicaciones nuevas",
         iconRes = BitwardenDrawable.ic_generator,
+        circleColor = 0xFF26333C,
+        iconTint = 0xFF5EC8C0,
     ),
     ClaveCreateOption(
         choice = ClaveCreateChoice.Item(CreateVaultItemType.SECURE_NOTE),
         title = "Nota",
         description = "Anote un PIN, un código o una nota para usted",
         iconRes = BitwardenDrawable.ic_note,
+        circleColor = 0xFF3E3536,
+        iconTint = 0xFFC6A87A,
     ),
     ClaveCreateOption(
         choice = ClaveCreateChoice.GeneratorPassword,
         title = "Contraseña",
         description = "Genere una contraseña segura",
         iconRes = BitwardenDrawable.ic_key,
+        circleColor = 0xFF3E2E39,
+        iconTint = 0xFFE08A9B,
     ),
     ClaveCreateOption(
         choice = ClaveCreateChoice.Item(CreateVaultItemType.CARD),
         title = "Tarjeta de crédito",
         description = "Almacene de forma segura su información de pago",
         iconRes = BitwardenDrawable.ic_payment_card,
+        circleColor = 0xFF354844,
+        iconTint = 0xFFB6DFC1,
     ),
     ClaveCreateOption(
         choice = ClaveCreateChoice.Item(CreateVaultItemType.IDENTITY),
         title = "Identidad",
         description = "Rellene sus datos personales.",
         iconRes = BitwardenDrawable.ic_id_card,
+        circleColor = 0xFF282948,
+        iconTint = 0xFF8C93E8,
     ),
 )
 
@@ -120,30 +137,40 @@ private val CLAVE_MORE_OPTIONS: List<ClaveCreateOption> = listOf(
         title = "Clave SSH",
         description = "Guarde la clave pública y la privada de un servidor",
         iconRes = BitwardenDrawable.ic_key,
+        circleColor = 0xFF3F3E50,
+        iconTint = 0xFF9A9AB0,
     ),
     ClaveCreateOption(
         choice = ClaveCreateChoice.Item(CreateVaultItemType.BANK_ACCOUNT),
         title = "Cuenta bancaria",
         description = "Banco, cuenta y datos del titular",
         iconRes = BitwardenDrawable.ic_organization,
+        circleColor = 0xFF354844,
+        iconTint = 0xFFB6DFC1,
     ),
     ClaveCreateOption(
         choice = ClaveCreateChoice.Item(CreateVaultItemType.PASSPORT),
         title = "Pasaporte",
         description = "Número, país y fechas del pasaporte",
         iconRes = BitwardenDrawable.ic_passport,
+        circleColor = 0xFF282948,
+        iconTint = 0xFF8C93E8,
     ),
     ClaveCreateOption(
         choice = ClaveCreateChoice.Item(CreateVaultItemType.LICENSE),
         title = "Licencia",
         description = "Número y datos del carnet",
         iconRes = BitwardenDrawable.ic_id_card,
+        circleColor = 0xFF282948,
+        iconTint = 0xFF8C93E8,
     ),
     ClaveCreateOption(
         choice = ClaveCreateChoice.Item(CreateVaultItemType.FOLDER),
         title = "Bóveda",
         description = "Una carpeta nueva para agrupar elementos",
         iconRes = BitwardenDrawable.ic_folder,
+        circleColor = 0xFF3F3E50,
+        iconTint = 0xFF9A9AB0,
     ),
 )
 
@@ -181,7 +208,7 @@ fun ClaveCreateItemSheet(
                 .verticalScroll(state = rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         ) {
-            options.forEach { option ->
+            options.forEachIndexed { index, option ->
                 ClaveCreateOptionRow(
                     option = option,
                     onClick = {
@@ -189,6 +216,13 @@ fun ClaveCreateItemSheet(
                         onOptionSelected(option.choice)
                     },
                 )
+                // Clave: separador entre filas, como en Proton (BottomSheetItemList.withDividers).
+                if (index < options.lastIndex) {
+                    HorizontalDivider(
+                        color = BitwardenTheme.colorScheme.stroke.divider,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
             }
             if (!showMore) {
                 ClaveCreateOptionRow(
@@ -197,6 +231,8 @@ fun ClaveCreateItemSheet(
                         title = "Más",
                         description = "Guarde los datos de Wi-Fi, contraseña, SSH o personalícelo",
                         iconRes = BitwardenDrawable.ic_cog,
+                        circleColor = 0xFF3F3E50,
+                        iconTint = 0xFF9A9AB0,
                     ),
                     onClick = { showMore = true },
                 )
@@ -215,23 +251,28 @@ private fun ClaveCreateOptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp)
+            .padding(vertical = 16.dp)
             .testTag(tag = "ClaveCreateOption_${option.title}"),
     ) {
+        // Medidas de Proton Pass (CreateItemBottomSheetContents.kt y BottomSheetItemRow.kt):
+        // circulo de 40 dp, icono de 32 dp, separacion de 16 dp, titulo defaultNorm y
+        // descripcion defaultSmallNorm, con 16 dp arriba y abajo en cada fila.
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(size = 56.dp)
+                .size(size = 40.dp)
                 .background(
-                    color = BitwardenTheme.colorScheme.background.secondary,
+                    color = Color(color = option.circleColor),
                     shape = CircleShape,
                 ),
         ) {
             Icon(
                 painter = rememberVectorPainter(id = option.iconRes),
                 contentDescription = null,
-                tint = BitwardenTheme.colorScheme.icon.primary,
-                modifier = Modifier.size(size = 24.dp),
+                tint = Color(color = option.iconTint),
+                modifier = Modifier
+                    .padding(all = 4.dp)
+                    .size(size = 32.dp),
             )
         }
         Spacer(modifier = Modifier.width(width = 16.dp))
@@ -239,15 +280,15 @@ private fun ClaveCreateOptionRow(
             Text(
                 text = option.title,
                 style = BitwardenTheme.typography.bodyLarge.copy(
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Normal,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
                 ),
                 color = BitwardenTheme.colorScheme.text.primary,
             )
             Spacer(modifier = Modifier.height(height = 2.dp))
             Text(
                 text = option.description,
-                style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                 color = BitwardenTheme.colorScheme.text.secondary,
             )
         }

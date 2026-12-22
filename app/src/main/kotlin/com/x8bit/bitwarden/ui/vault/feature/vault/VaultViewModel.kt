@@ -61,6 +61,7 @@ import com.x8bit.bitwarden.data.vault.manager.model.GetCipherResult
 import com.x8bit.bitwarden.data.vault.manager.model.SyncVaultDataResult
 import com.x8bit.bitwarden.data.vault.repository.VaultRepository
 import com.x8bit.bitwarden.data.vault.repository.model.CreateFolderResult
+import com.x8bit.bitwarden.data.vault.repository.model.DeleteFolderResult
 import com.x8bit.bitwarden.data.vault.repository.model.DeleteCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.ArchiveCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.GenerateTotpResult
@@ -397,6 +398,7 @@ class VaultViewModel @Inject constructor(
             is VaultAction.LicenseGroupClick -> handleLicenseClick()
             is VaultAction.PassportGroupClick -> handlePassportClick()
             is VaultAction.AddFolderClick -> handleAddFolderClick(action)
+            is VaultAction.DeleteFolderClick -> handleDeleteFolderClick(action)
             is VaultAction.ArchiveClick -> handleArchiveClick()
             is VaultAction.TrashClick -> handleTrashClick()
             is VaultAction.VaultItemClick -> handleVaultItemClick(action)
@@ -1150,6 +1152,40 @@ class VaultViewModel @Inject constructor(
                 type = action.cipherType.toVaultItemCipherType(),
             ),
         )
+    }
+
+    // Clave: borrar una boveda desde el cajon, en un solo paso y sin preguntar.
+    private fun handleDeleteFolderClick(action: VaultAction.DeleteFolderClick) {
+        mutableStateFlow.update {
+            it.copy(
+                dialog = VaultState.DialogState.Loading(
+                    message = "Eliminando la bóveda".asText(),
+                ),
+            )
+        }
+        viewModelScope.launch {
+            when (val result = vaultRepository.deleteFolder(folderId = action.folderId)) {
+                is DeleteFolderResult.Success -> {
+                    entryCustomIconRepository.clearForCipher(cipherId = action.folderId)
+                    mutableStateFlow.update { it.copy(dialog = null) }
+                }
+
+                is DeleteFolderResult.Error -> {
+                    mutableStateFlow.update {
+                        it.copy(
+                            dialog = VaultState.DialogState.Error(
+                                title = BitwardenString.an_error_has_occurred.asText(),
+                                message = result
+                                    .errorMessage
+                                    ?.asText()
+                                    ?: BitwardenString.generic_error_message.asText(),
+                                error = result.error,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
     }
 
     // Clave: crear una boveda desde el cajon, en un solo paso y viendola al instante.
@@ -2882,6 +2918,13 @@ sealed class VaultAction {
         val name: String,
         val iconKey: String? = null,
     ) : VaultAction()
+
+    /**
+     * Clave: borrar la boveda con este id desde el cajon.
+     *
+     * @property folderId Id de la boveda.
+     */
+    data class DeleteFolderClick(val folderId: String) : VaultAction()
 
     /**
      * Click the search icon.

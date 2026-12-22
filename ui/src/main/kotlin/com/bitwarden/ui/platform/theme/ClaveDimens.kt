@@ -31,8 +31,8 @@ object ClaveDimens {
     val screenHeaderTitleSize = 28.sp
 
     val buttonMinHeight = 56.dp
-    val bottomBarHeight = 56.dp
-    val bottomBarIconSize = 24.dp
-    val bottomBarCenterCircleSize = 40.dp
+    val bottomBarHeight = 62.dp
+    val bottomBarIconSize = 26.dp
+    val bottomBarCenterCircleSize = 44.dp
 }
 

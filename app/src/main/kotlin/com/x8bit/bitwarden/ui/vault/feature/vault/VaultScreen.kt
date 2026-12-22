@@ -246,6 +246,9 @@ fun VaultScreen(
         onCreateFolder = { name, iconKey ->
             viewModel.trySendAction(VaultAction.AddFolderClick(name = name, iconKey = iconKey))
         },
+        onDeleteFolder = { folderId ->
+            viewModel.trySendAction(VaultAction.DeleteFolderClick(folderId = folderId))
+        },
     )
 }
 
@@ -264,6 +267,7 @@ private fun VaultScreenScaffold(
     onNavigateToEditFolderScreen: (folderId: String) -> Unit = {},
     onNavigateToGenerator: () -> Unit = {},
     onCreateFolder: (String, String?) -> Unit = { _, _ -> },
+    onDeleteFolder: (String) -> Unit = {},
 ) {
     var accountMenuVisible by rememberSaveable {
         mutableStateOf(false)
@@ -323,7 +327,7 @@ private fun VaultScreenScaffold(
                     text = "Eliminar bóveda",
                     onClick = {
                         menuFolderId = null
-                        onNavigateToEditFolderScreen(folderId)
+                        onDeleteFolder(folderId)
                     },
                 )
             },
@@ -442,6 +446,7 @@ private fun VaultScreenScaffold(
                     onAddFolder = {
                         showNewFolderDialog = true
                     },
+                    onDeleteFolder = onDeleteFolder,
                     trashItemCount = state.viewState
                         .let { (it as? VaultState.ViewState.Content)?.trashItemsCount ?: 0 },
                     onTrashClick = {
@@ -740,6 +745,7 @@ private fun ClaveVaultDrawer(
     onSelectFolder: (String?) -> Unit,
     onOpenFolderMenu: (String) -> Unit,
     onAddFolder: () -> Unit,
+    onDeleteFolder: (String) -> Unit,
     trashItemCount: Int,
     onTrashClick: () -> Unit,
 ) {
@@ -815,22 +821,31 @@ private fun ClaveVaultDrawerRow(
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         iconRes?.let { icon ->
-            Icon(
-                painter = rememberVectorPainter(id = icon),
-                contentDescription = null,
-                tint = if (isSelected) {
-                    BitwardenTheme.colorScheme.text.interaction
-                } else {
-                    BitwardenTheme.colorScheme.text.secondary
-                },
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(size = 22.dp)
-                    .padding(end = 12.dp),
-            )
+                    .padding(end = 12.dp)
+                    .size(size = 40.dp)
+                    .background(
+                        color = BitwardenTheme.colorScheme.background.secondary,
+                        shape = CircleShape,
+                    ),
+            ) {
+                Icon(
+                    painter = rememberVectorPainter(id = icon),
+                    contentDescription = null,
+                    tint = if (isSelected) {
+                        BitwardenTheme.colorScheme.text.interaction
+                    } else {
+                        BitwardenTheme.colorScheme.icon.primary
+                    },
+                    modifier = Modifier.size(size = 26.dp),
+                )
+            }
         }
         Text(
             text = label,
-            style = BitwardenTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+            style = BitwardenTheme.typography.bodyLarge.copy(fontSize = 17.sp),
             color = if (isSelected) {
                 BitwardenTheme.colorScheme.text.interaction
             } else {

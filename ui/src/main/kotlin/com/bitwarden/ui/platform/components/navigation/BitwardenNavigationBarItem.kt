@@ -69,16 +69,16 @@ fun RowScope.BitwardenNavigationBarItem(
                         painter = rememberVectorPainter(id = iconRes),
                         contentDescription = stringResource(id = labelRes),
                         tint = LocalContentColor.current,
-                        modifier = Modifier.size(size = 36.dp),
+                        modifier = Modifier.size(size = 40.dp),
                     )
                 } else {
                     Icon(
                         painter = rememberVectorPainter(id = iconRes),
                         contentDescription = stringResource(id = labelRes),
-                        // Clave: icono de 24 dp, el tamano de Proton Pass.
                         tint = LocalContentColor.current,
-                        // Clave: icono de 32 dp, como el de Proton Pass (medido sobre su captura).
-                        modifier = Modifier.size(size = 32.dp),
+                        // Clave: 35 dp, un 10% mas que los 32 anteriores, y el area de toque
+                        // crece con la barra (70 dp de alto).
+                        modifier = Modifier.size(size = 35.dp),
                     )
                 }
             }

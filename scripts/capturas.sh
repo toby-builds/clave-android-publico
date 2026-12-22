@@ -118,4 +118,33 @@ adb shell uiautomator dump /sdcard/sheet.xml || true
 adb shell cat /sdcard/sheet.xml > shots/selector-ui.xml || true
 sleep 4
 adb exec-out screencap -p > shots/08-selector.png
+
+# La hoja del "+" (boton central de la barra de abajo).
+adb shell input keyevent 4 || true
+sleep 3
+adb shell input keyevent 4 || true
+sleep 4
+adb shell input tap 360 1576 || true
+sleep 8
+adb exec-out screencap -p > shots/09-hoja-mas.png
+adb shell uiautomator dump /sdcard/hoja.xml || true
+adb shell cat /sdcard/hoja.xml > shots/hoja-ui.xml || true
+
+# El cajon con los iconos nuevos, crear boveda y editar boveda.
+adb shell input keyevent 4 || true
+sleep 3
+python3 scripts/ui_tap.py text "Bóvedas" || true
+sleep 7
+adb exec-out screencap -p > shots/10-cajon-iconos.png
+python3 scripts/ui_tap.py text "Nueva bóveda" || true
+sleep 6
+adb exec-out screencap -p > shots/11-crear-boveda.png
+adb shell input keyevent 4 || true
+sleep 3
+python3 scripts/ui_tap.py text "Opciones de la bóveda" || true
+sleep 4
+adb exec-out screencap -p > shots/12-menu-boveda.png
+python3 scripts/ui_tap.py text "Editar bóveda" || true
+sleep 7
+adb exec-out screencap -p > shots/13-editar-boveda.png
 ls -la shots
