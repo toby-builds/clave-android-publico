@@ -58,32 +58,11 @@ fun RowScope.BitwardenNavigationBarItem(
             ) {
                 Icon(
                     painter = rememberVectorPainter(id = iconRes),
-                    contentDescription = null,
+                    contentDescription = stringResource(id = labelRes),
                 )
             }
         },
-        label = {
-            val label = stringResource(id = labelRes)
-            val notifications = pluralStringResource(
-                id = BitwardenPlurals.notifications_content_description,
-                count = notificationCount,
-                formatArgs = arrayOf(notificationCount),
-            )
-            Text(
-                text = label,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics {
-                    // The NavigationBarItem will clear any icon semantics when the label is
-                    // present, so we have to add the notification count manually here.
-                    contentDescription = if (notificationCount > 0) {
-                        "$label, $notifications"
-                    } else {
-                        label
-                    }
-                },
-            )
-        },
+        label = null,
         selected = isSelected,
         onClick = onClick,
         colors = bitwardenNavigationBarItemColors(),
