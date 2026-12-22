@@ -70,4 +70,28 @@ sealed class VaultUnlockedNavBarTab : NavigationItem, Parcelable {
         override val rootRoute get() = VaultUnlockedNavBarGraph.Settings
         override val testTag get() = "SettingsTab"
     }
+
+    /**
+     * Clave: el "+" del centro, que abre el formulario de una ficha nueva.
+     */
+    @Parcelize
+    data object Nuevo : VaultUnlockedNavBarTab() {
+        override val iconRes get() = BitwardenDrawable.ic_plus_large
+        override val labelRes get() = BitwardenString.clave_nuevo
+        override val rootRoute get() = VaultUnlockedNavBarGraph.Vault
+        override val testTag get() = "ClaveNuevoTab"
+        override val notificationCount get() = 0
+    }
+
+    /**
+     * Clave: "Categorias", que abre la lista de carpetas.
+     */
+    @Parcelize
+    data object Categorias : VaultUnlockedNavBarTab() {
+        override val iconRes get() = BitwardenDrawable.ic_folder
+        override val labelRes get() = BitwardenString.clave_categorias
+        override val rootRoute get() = VaultUnlockedNavBarGraph.Vault
+        override val testTag get() = "ClaveCategoriasTab"
+        override val notificationCount get() = 0
+    }
 }

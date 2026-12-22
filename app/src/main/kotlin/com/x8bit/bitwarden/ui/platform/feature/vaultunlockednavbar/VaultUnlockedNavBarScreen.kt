@@ -25,9 +25,11 @@ import com.x8bit.bitwarden.ui.platform.util.ScreenTags
  */
 @Composable
 fun VaultUnlockedNavBarScreen(
-    viewModel: VaultUnlockedNavBarViewModel = hiltViewModel(),
     bottomNavigationController: BottomNavigationController<VaultUnlockedNavBarGraph>,
+    onAddItemClick: () -> Unit,
+    onCategoriesClick: () -> Unit,
     content: @Composable (onDimNavBarRequest: (shouldDim: Boolean) -> Unit) -> Unit,
+    viewModel: VaultUnlockedNavBarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
@@ -48,6 +50,8 @@ fun VaultUnlockedNavBarScreen(
         settingsTabClickedAction = {
             viewModel.trySendAction(VaultUnlockedNavBarAction.SettingsTabClick)
         },
+        onAddItemClick = onAddItemClick,
+        onCategoriesClick = onCategoriesClick,
         content = content,
     )
 }
@@ -63,16 +67,20 @@ private fun VaultUnlockedNavBarScaffold(
     sendTabClickedAction: () -> Unit,
     generatorTabClickedAction: () -> Unit,
     settingsTabClickedAction: () -> Unit,
+    onAddItemClick: () -> Unit,
+    onCategoriesClick: () -> Unit,
     content: @Composable (onDimNavBarRequest: (shouldDim: Boolean) -> Unit) -> Unit,
 ) {
     var shouldDimNavBar by rememberSaveable { mutableStateOf(value = false) }
 
     // This scaffold will host screens that contain top bars while not hosting one itself.
     // We need to ignore the all insets here and let the content screens handle it themselves.
+    // Clave: cinco iconos en este orden, como su barra.
     val navigationItems = persistentListOfNotNull<NavigationItem>(
         VaultUnlockedNavBarTab.Vault(labelRes = state.vaultNavBarLabelRes),
         VaultUnlockedNavBarTab.Send.takeUnless { state.areSendsDisabled },
-        VaultUnlockedNavBarTab.Generator,
+        VaultUnlockedNavBarTab.Nuevo,
+        VaultUnlockedNavBarTab.Categorias,
         VaultUnlockedNavBarTab.Settings(state.notificationState.settingsTabNotificationCount),
     )
     BitwardenScaffold(
@@ -85,6 +93,8 @@ private fun VaultUnlockedNavBarScaffold(
                 when (navigationItem) {
                     VaultUnlockedNavBarTab.Generator -> generatorTabClickedAction()
                     VaultUnlockedNavBarTab.Send -> sendTabClickedAction()
+                    VaultUnlockedNavBarTab.Nuevo -> onAddItemClick()
+                    VaultUnlockedNavBarTab.Categorias -> onCategoriesClick()
                     is VaultUnlockedNavBarTab.Settings -> settingsTabClickedAction()
                     is VaultUnlockedNavBarTab.Vault -> vaultTabClickedAction()
                 }

@@ -13,6 +13,8 @@
     <string name="preview">Preview</string>
     <string name="deleting">Deleting…</string>
     <string name="do_you_really_want_to_delete">Do you really want to delete? This cannot be undone.</string>
+    <string name="clave_nuevo">Nuevo</string>
+    <string name="clave_categorias">Categorías</string>
     <string name="edit">Edit</string>
     <string name="edit_folder">Edit folder</string>
     <string name="email">Email</string>

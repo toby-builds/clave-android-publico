@@ -45,6 +45,8 @@ import com.x8bit.bitwarden.ui.tools.feature.send.addedit.navigateToAddEditSend
 import com.x8bit.bitwarden.ui.tools.feature.send.sendDestinations
 import com.x8bit.bitwarden.ui.tools.feature.send.viewsend.navigateToViewSend
 import com.x8bit.bitwarden.ui.vault.feature.addedit.navigateToVaultAddEdit
+import com.x8bit.bitwarden.ui.vault.model.VaultItemCipherType
+import com.x8bit.bitwarden.ui.vault.model.VaultAddEditType
 import com.x8bit.bitwarden.ui.vault.feature.importlogins.navigateToImportLoginsScreen
 import com.x8bit.bitwarden.ui.vault.feature.item.navigateToVaultItem
 import com.x8bit.bitwarden.ui.vault.feature.vault.VaultGraph
@@ -78,6 +80,15 @@ private fun VaultUnlockedNavBarNavDisplay(
     )
     VaultUnlockedNavBarScreen(
         bottomNavigationController = tabNavigationControllers,
+        onAddItemClick = {
+            vaultUnlockedNavigationController.navigateToVaultAddEdit(
+                route = VaultUnlockedGraph.VaultAddEditRoute(
+                    vaultAddEditType = VaultAddEditType.AddItem(),
+                    vaultItemCipherType = VaultItemCipherType.LOGIN,
+                ),
+            )
+        },
+        onCategoriesClick = { vaultUnlockedNavigationController.navigateToFolders() },
     ) { onDimNavBarRequest ->
         val tabEntries = tabNavigationControllers.rememberTabNavEntries(
             vaultUnlockedNavigationController = vaultUnlockedNavigationController,
