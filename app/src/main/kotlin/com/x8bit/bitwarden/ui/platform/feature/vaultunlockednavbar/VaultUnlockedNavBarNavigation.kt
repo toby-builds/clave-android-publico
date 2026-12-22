@@ -164,6 +164,11 @@ private fun VaultUnlockedNavBarNavigationControllers.vaultEntryProvider(
                 parentFolderName = it,
             )
         },
+        onNavigateToEditFolderScreen = { folderId ->
+            vaultUnlockedNavigationController.navigateToFolderAddEdit(
+                folderAddEditType = FolderAddEditType.EditItem(folderId = folderId),
+            )
+        },
         onNavigateToAboutScreen = {
             root.navigateToTopLevelRoute(route = VaultUnlockedNavBarGraph.Settings)
             settings.popUpTo<SettingsGraph.SettingsRoute>()

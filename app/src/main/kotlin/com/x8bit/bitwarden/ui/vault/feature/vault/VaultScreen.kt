@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Text
@@ -113,6 +114,7 @@ fun VaultScreen(
     onNavigateToSetupAutofill: () -> Unit,
     onNavigateToSetupBrowserAutofill: () -> Unit,
     onNavigateToAddFolderScreen: (selectedFolderId: String?) -> Unit,
+    onNavigateToEditFolderScreen: (folderId: String) -> Unit,
     onNavigateToAboutScreen: () -> Unit,
     onNavigateToAutofillScreen: () -> Unit,
     onNavigateToPlan: () -> Unit,
@@ -214,6 +216,8 @@ fun VaultScreen(
         vaultHandlers = vaultHandlers,
         onDimBottomNavBarRequest = onDimBottomNavBarRequest,
         snackbarHostState = snackbarHostState,
+        onNavigateToAddFolderScreen = onNavigateToAddFolderScreen,
+        onNavigateToEditFolderScreen = onNavigateToEditFolderScreen,
     )
 }
 
@@ -228,6 +232,8 @@ private fun VaultScreenScaffold(
     vaultHandlers: VaultHandlers,
     onDimBottomNavBarRequest: (shouldDim: Boolean) -> Unit,
     snackbarHostState: BitwardenSnackbarHostState,
+    onNavigateToAddFolderScreen: (selectedFolderId: String?) -> Unit = {},
+    onNavigateToEditFolderScreen: (folderId: String) -> Unit = {},
 ) {
     var accountMenuVisible by rememberSaveable {
         mutableStateOf(false)
@@ -265,6 +271,14 @@ private fun VaultScreenScaffold(
                     onSelectFolder = { folderId ->
                         selectedFolderId = folderId
                         drawerScope.launch { drawerState.close() }
+                    },
+                    onEditFolder = { folderId ->
+                        drawerScope.launch { drawerState.close() }
+                        onNavigateToEditFolderScreen(folderId)
+                    },
+                    onAddFolder = {
+                        drawerScope.launch { drawerState.close() }
+                        onNavigateToAddFolderScreen(null)
                     },
                 )
             }
@@ -552,6 +566,8 @@ private fun ClaveVaultDrawer(
     totalItemCount: Int,
     selectedFolderId: String?,
     onSelectFolder: (String?) -> Unit,
+    onEditFolder: (String) -> Unit,
+    onAddFolder: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -578,17 +594,27 @@ private fun ClaveVaultDrawer(
                 itemCount = folder.itemCount,
                 isSelected = selectedFolderId == folder.id,
                 onClick = { folder.id?.let { onSelectFolder(it) } },
+                onEditClick = folder.id?.let { folderId -> { onEditFolder(folderId) } },
             )
         }
+        ClaveVaultDrawerRow(
+            label = "Nueva bóveda",
+            itemCount = null,
+            isSelected = false,
+            onClick = onAddFolder,
+            showPlus = true,
+        )
     }
 }
 
 @Composable
 private fun ClaveVaultDrawerRow(
     label: String,
-    itemCount: Int,
+    itemCount: Int?,
     isSelected: Boolean,
     onClick: () -> Unit,
+    onEditClick: (() -> Unit)? = null,
+    showPlus: Boolean = false,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -608,10 +634,30 @@ private fun ClaveVaultDrawerRow(
             },
         )
         Spacer(modifier = Modifier.width(width = 8.dp))
-        Text(
-            text = itemCount.toString(),
-            style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-            color = BitwardenTheme.colorScheme.text.secondary,
-        )
+        itemCount?.let { count ->
+            Text(
+                text = count.toString(),
+                style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                color = BitwardenTheme.colorScheme.text.secondary,
+            )
+        }
+        if (showPlus) {
+            Icon(
+                painter = rememberVectorPainter(id = BitwardenDrawable.ic_plus_small),
+                contentDescription = null,
+                tint = BitwardenTheme.colorScheme.text.secondary,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+        onEditClick?.let { edit ->
+            Icon(
+                painter = rememberVectorPainter(id = BitwardenDrawable.ic_pencil),
+                contentDescription = "Editar bóveda",
+                tint = BitwardenTheme.colorScheme.text.secondary,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .clickable(onClick = edit),
+            )
+        }
     }
 }
