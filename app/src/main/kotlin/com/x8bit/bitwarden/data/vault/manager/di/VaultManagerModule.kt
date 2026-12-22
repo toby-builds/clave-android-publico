@@ -32,6 +32,8 @@ import com.x8bit.bitwarden.data.platform.manager.policy.PasswordPolicyManager
 import com.x8bit.bitwarden.data.platform.repository.SettingsRepository
 import com.x8bit.bitwarden.data.vault.datasource.disk.VaultDiskSource
 import com.x8bit.bitwarden.data.vault.datasource.sdk.VaultSdkSource
+import com.x8bit.bitwarden.data.vault.manager.BitwardenJsonImportManager
+import com.x8bit.bitwarden.data.vault.manager.BitwardenJsonImportManagerImpl
 import com.x8bit.bitwarden.data.vault.manager.CipherManager
 import com.x8bit.bitwarden.data.vault.manager.CipherManagerImpl
 import com.x8bit.bitwarden.data.vault.manager.CredentialExchangeImportManager
@@ -263,6 +265,20 @@ object VaultManagerModule {
         databaseSchemeManager = databaseSchemeManager,
         pushManager = pushManager,
         dispatcherManager = dispatcherManager,
+    )
+
+    @Provides
+    @Singleton
+    fun provideBitwardenJsonImportManager(
+        cipherManager: CipherManager,
+        folderManager: FolderManager,
+        vaultSyncManager: VaultSyncManager,
+        clock: Clock,
+    ): BitwardenJsonImportManager = BitwardenJsonImportManagerImpl(
+        cipherManager = cipherManager,
+        folderManager = folderManager,
+        vaultSyncManager = vaultSyncManager,
+        clock = clock,
     )
 
     @Provides

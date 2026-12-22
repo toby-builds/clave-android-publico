@@ -1,5 +1,7 @@
 package com.x8bit.bitwarden.ui.vault.feature.importitems
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -55,6 +58,23 @@ fun ImportItemsScreen(
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+    // Clave: selector de archivos del telefono para importar un JSON de Bitwarden.
+    val filePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val payload: String? = runCatching {
+                context.contentResolver
+                    .openInputStream(uri)
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+            }.getOrNull()
+            if (payload != null) {
+                viewModel.trySendAction(ImportItemsAction.ImportJsonClick(payload = payload))
+            }
+        }
+    }
     val handler = rememberImportItemsHandler(viewModel = viewModel)
     val snackbarHostState = rememberBitwardenSnackbarHostState()
 
@@ -97,6 +117,9 @@ fun ImportItemsScreen(
         onNavigateBack = handler.onNavigateBack,
         onImportFromComputerClick = handler.onImportFromComputerClick,
         onImportFromAnotherAppClick = handler.onImportFromAnotherAppClick,
+        onImportFromFileClick = {
+            filePicker.launch(arrayOf("application/json", "text/plain", "text/*"))
+        },
         snackbarHostState = snackbarHostState,
     )
 }
@@ -106,6 +129,7 @@ private fun ImportItemsScaffold(
     onNavigateBack: () -> Unit,
     onImportFromComputerClick: () -> Unit,
     onImportFromAnotherAppClick: () -> Unit,
+    onImportFromFileClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     snackbarHostState: BitwardenSnackbarHostState = rememberBitwardenSnackbarHostState(),
 ) {
@@ -134,6 +158,7 @@ private fun ImportItemsScaffold(
         ImportItemsContent(
             onImportFromComputerClick = onImportFromComputerClick,
             onImportFromAnotherAppClick = onImportFromAnotherAppClick,
+            onImportFromFileClick = onImportFromFileClick,
             modifier = Modifier
                 .fillMaxSize()
                 .standardHorizontalMargin(),
@@ -145,6 +170,7 @@ private fun ImportItemsScaffold(
 private fun ImportItemsContent(
     onImportFromComputerClick: () -> Unit,
     onImportFromAnotherAppClick: () -> Unit,
+    onImportFromFileClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -155,9 +181,18 @@ private fun ImportItemsContent(
 
         item {
             BitwardenTextRow(
+                text = "Importar desde un archivo",
+                onClick = onImportFromFileClick,
+                cardStyle = CardStyle.Top(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        item {
+            BitwardenTextRow(
                 text = stringResource(BitwardenString.import_from_computer),
                 onClick = onImportFromComputerClick,
-                cardStyle = CardStyle.Top(),
+                cardStyle = CardStyle.Middle(),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

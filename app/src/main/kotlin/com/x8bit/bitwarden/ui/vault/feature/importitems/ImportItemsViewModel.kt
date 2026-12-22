@@ -15,14 +15,16 @@ import com.bitwarden.ui.util.asPluralsText
 import com.bitwarden.ui.util.asText
 import com.x8bit.bitwarden.data.platform.manager.PolicyManager
 import com.x8bit.bitwarden.data.platform.manager.util.hasRestrictItemTypes
+import com.x8bit.bitwarden.data.vault.manager.BitwardenJsonImportManager
+import com.x8bit.bitwarden.data.vault.manager.model.BitwardenJsonImportResult
 import com.x8bit.bitwarden.data.vault.manager.model.SyncVaultDataResult
 import com.x8bit.bitwarden.data.vault.repository.VaultRepository
 import com.x8bit.bitwarden.data.vault.repository.model.ImportCredentialsResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
-import javax.inject.Inject
 
 private const val KEY_STATE = "state"
 
@@ -35,6 +37,7 @@ class ImportItemsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val vaultRepository: VaultRepository,
     private val policyManager: PolicyManager,
+    private val bitwardenJsonImportManager: BitwardenJsonImportManager,
 ) : BaseViewModel<ImportItemsState, ImportItemsEvent, ImportItemsAction>(
     initialState = savedStateHandle[KEY_STATE] ?: ImportItemsState(),
 ) {
@@ -55,6 +58,10 @@ class ImportItemsViewModel @Inject constructor(
 
             ImportItemsAction.ImportFromComputerClick -> {
                 handleImportFromComputerClick()
+            }
+
+            is ImportItemsAction.ImportJsonClick -> {
+                handleImportJsonClick(action)
             }
 
             ImportItemsAction.DismissDialog -> {
@@ -149,6 +156,49 @@ class ImportItemsViewModel @Inject constructor(
 
     private fun handleImportFromComputerClick() {
         sendEvent(ImportItemsEvent.NavigateToImportFromComputer)
+    }
+
+    // Clave: importar desde un archivo del telefono, sin pasar por la web.
+    private fun handleImportJsonClick(action: ImportItemsAction.ImportJsonClick) {
+        showLoadingDialog(BitwardenString.saving_items.asText())
+        viewModelScope.launch {
+            when (val result = bitwardenJsonImportManager.importJson(payload = action.payload)) {
+                is BitwardenJsonImportResult.Success -> {
+                    clearDialogs()
+                    sendEvent(
+                        ImportItemsEvent.ShowBasicSnackbar(
+                            data = BitwardenSnackbarData(
+                                messageHeader = BitwardenString.import_successful.asText(),
+                                message = BitwardenPlurals
+                                    .x_items_have_been_imported_to_your_vault
+                                    .asPluralsText(
+                                        quantity = result.itemCount,
+                                        args = arrayOf(result.itemCount),
+                                    ),
+                            ),
+                        ),
+                    )
+                }
+
+                BitwardenJsonImportResult.NoItems -> {
+                    showGeneralDialog(
+                        title = BitwardenString.no_items_imported.asText(),
+                        message = BitwardenString.there_was_a_problem_importing_your_items
+                            .asText(),
+                        throwable = null,
+                    )
+                }
+
+                is BitwardenJsonImportResult.Error -> {
+                    showGeneralDialog(
+                        title = BitwardenString.unable_to_import_your_items.asText(),
+                        message = BitwardenString.there_was_a_problem_importing_your_items
+                            .asText(),
+                        throwable = result.error,
+                    )
+                }
+            }
+        }
     }
 
     private fun handleImportCredentialSelectionReceive(
@@ -321,6 +371,13 @@ sealed class ImportItemsAction {
      * User clicked the Import from another app option.
      */
     data object ImportFromAnotherAppClick : ImportItemsAction()
+
+    /**
+     * Clave: el usuario eligio un archivo del telefono para importar.
+     *
+     * @property payload El contenido del archivo.
+     */
+    data class ImportJsonClick(val payload: String) : ImportItemsAction()
 
     /**
      * Result of credential selection from the selected credential manager.
