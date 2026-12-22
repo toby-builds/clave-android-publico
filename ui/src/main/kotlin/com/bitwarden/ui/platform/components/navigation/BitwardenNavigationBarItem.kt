@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,32 +66,22 @@ fun RowScope.BitwardenNavigationBarItem(
                     )
                 },
             ) {
-                if (isCenterAction) {
-                    // Clave: el del centro, en un circulo violeta de 40 dp con el "+" blanco.
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(size = 40.dp)
-                            .background(
-                                color = BitwardenTheme.colorScheme.text.interaction,
-                                shape = CircleShape,
-                            ),
-                    ) {
-                        Icon(
-                            painter = rememberVectorPainter(id = iconRes),
-                            contentDescription = stringResource(id = labelRes),
-                            tint = Color.White,
-                            modifier = Modifier.size(size = 20.dp),
-                        )
-                    }
-                } else {
-                    Icon(
-                        painter = rememberVectorPainter(id = iconRes),
-                        contentDescription = stringResource(id = labelRes),
-                        // Clave: icono de 24 dp, el tamano de Proton Pass.
-                        modifier = Modifier.size(size = 24.dp),
-                    )
-                }
+                Icon(
+                    painter = rememberVectorPainter(id = iconRes),
+                    contentDescription = stringResource(id = labelRes),
+                    // Clave: icono de 24 dp, el tamano de Proton Pass.
+                    tint = if (isCenterAction) {
+                        // El "+" del centro va siempre en el violeta de Proton.
+                        if (BitwardenTheme.colorScheme.background.primary.luminance() < 0.5f) {
+                            Color(color = 0xFF9292F9)
+                        } else {
+                            Color(color = 0xFF6243E6)
+                        }
+                    } else {
+                        LocalContentColor.current
+                    },
+                    modifier = Modifier.size(size = 24.dp),
+                )
             }
         },
         label = null,

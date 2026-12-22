@@ -76,7 +76,7 @@ sealed class VaultUnlockedNavBarTab : NavigationItem, Parcelable {
      */
     @Parcelize
     data object Nuevo : VaultUnlockedNavBarTab() {
-        override val iconRes get() = BitwardenDrawable.ic_add_clave
+        override val iconRes get() = BitwardenDrawable.ic_clave_plus_redondo
         override val labelRes get() = BitwardenString.clave_nuevo
         override val rootRoute get() = VaultUnlockedNavBarGraph.Vault
         override val testTag get() = "ClaveNuevoTab"
