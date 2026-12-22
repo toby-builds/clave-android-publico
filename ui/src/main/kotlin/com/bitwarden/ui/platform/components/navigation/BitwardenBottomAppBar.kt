@@ -8,6 +8,7 @@ import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import com.bitwarden.ui.platform.components.navigation.model.NavigationItem
 import com.bitwarden.ui.platform.theme.BitwardenTheme
@@ -25,8 +26,13 @@ fun BitwardenBottomAppBar(
     windowInsets: WindowInsets = BottomAppBarDefaults.windowInsets,
 ) {
     BottomAppBar(
-        // Clave: barra de 56 dp pegada al fondo, sin raya ni etiquetas, como la de su app.
-        containerColor = BitwardenTheme.colorScheme.background.primary,
+        // Clave: barra de 56 dp sin etiquetas. Fondo de Proton Pass:
+        // #13131D (ShadowyCove) en oscuro y #FFFFFF (White100) en claro.
+        containerColor = if (BitwardenTheme.colorScheme.background.primary.luminance() < 0.5f) {
+            Color(color = 0xFF13131D)
+        } else {
+            Color(color = 0xFFFFFFFF)
+        },
         contentColor = Color.Unspecified,
         windowInsets = windowInsets,
         modifier = modifier.height(height = 56.dp),
