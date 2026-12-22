@@ -4,6 +4,11 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -47,6 +52,7 @@ fun RowScope.BitwardenNavigationBarItem(
     modifier: Modifier = Modifier,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     notificationCount: Int = 0,
+    isCenterAction: Boolean = false,
 ) {
     NavigationBarItem(
         icon = {
@@ -58,12 +64,32 @@ fun RowScope.BitwardenNavigationBarItem(
                     )
                 },
             ) {
-                Icon(
-                    painter = rememberVectorPainter(id = iconRes),
-                    contentDescription = stringResource(id = labelRes),
-                    // Clave: icono de 28 dp, medido en su activity_vault_list.xml.
-                    modifier = Modifier.size(size = 28.dp),
-                )
+                if (isCenterAction) {
+                    // Clave: el del centro, en un circulo violeta de 40 dp con el "+" blanco.
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(size = 40.dp)
+                            .background(
+                                color = BitwardenTheme.colorScheme.text.interaction,
+                                shape = CircleShape,
+                            ),
+                    ) {
+                        Icon(
+                            painter = rememberVectorPainter(id = iconRes),
+                            contentDescription = stringResource(id = labelRes),
+                            tint = Color.White,
+                            modifier = Modifier.size(size = 20.dp),
+                        )
+                    }
+                } else {
+                    Icon(
+                        painter = rememberVectorPainter(id = iconRes),
+                        contentDescription = stringResource(id = labelRes),
+                        // Clave: icono de 32,5 dp, medido en la barra real (65 px a 2x).
+                        modifier = Modifier.size(size = 32.5.dp),
+                    )
+                }
             }
         },
         label = null,

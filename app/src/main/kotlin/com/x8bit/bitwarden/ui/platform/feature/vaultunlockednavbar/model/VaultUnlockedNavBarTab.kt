@@ -80,6 +80,7 @@ sealed class VaultUnlockedNavBarTab : NavigationItem, Parcelable {
         override val labelRes get() = BitwardenString.clave_nuevo
         override val rootRoute get() = VaultUnlockedNavBarGraph.Vault
         override val testTag get() = "ClaveNuevoTab"
+        override val isCenterAction get() = true
         override val notificationCount get() = 0
     }
 

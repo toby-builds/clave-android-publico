@@ -30,4 +30,9 @@ interface NavigationItem {
      * The amount of notifications for items that fall under this tab.
      */
     val notificationCount: Int
+
+    /**
+     * Clave: el boton del centro se dibuja como un circulo violeta con el "+" blanco.
+     */
+    val isCenterAction: Boolean get() = false
 }

@@ -36,6 +36,7 @@ fun BitwardenBottomAppBar(
                 labelRes = navigationItem.labelRes,
                 iconRes = navigationItem.iconRes,
                 notificationCount = navigationItem.notificationCount,
+                isCenterAction = navigationItem.isCenterAction,
                 isSelected = selectedItem == navigationItem,
                 onClick = { onClick(navigationItem) },
                 // Clave: los cinco reparten el ancho por igual, como en su barra.
