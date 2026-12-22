@@ -58,7 +58,7 @@ import com.x8bit.bitwarden.ui.platform.feature.search.model.SearchType
 import com.x8bit.bitwarden.ui.platform.feature.settings.accountsecurity.PinInputDialog
 import com.x8bit.bitwarden.ui.platform.feature.vaultunlocked.VaultUnlockedGraph
 import com.x8bit.bitwarden.ui.tools.feature.send.addedit.ModeType
-import com.x8bit.bitwarden.ui.vault.components.VaultItemSelectionDialog
+import com.x8bit.bitwarden.ui.vault.components.ClaveCreateItemSheet
 import com.x8bit.bitwarden.ui.vault.feature.itemlisting.handlers.VaultItemListingHandlers
 import com.x8bit.bitwarden.ui.vault.feature.itemlisting.handlers.VaultItemListingUserVerificationHandlers
 import com.x8bit.bitwarden.ui.vault.model.VaultAddEditType
@@ -368,7 +368,7 @@ private fun VaultItemListingDialogs(
         }
 
         is VaultItemListingState.DialogState.VaultItemTypeSelection -> {
-            VaultItemSelectionDialog(
+            ClaveCreateItemSheet(
                 onDismissRequest = vaultItemListingHandlers.dismissDialogRequest,
                 onOptionSelected = vaultItemListingHandlers.vaultItemTypeSelected,
                 excludedOptions = dialogState.excludedOptions,
