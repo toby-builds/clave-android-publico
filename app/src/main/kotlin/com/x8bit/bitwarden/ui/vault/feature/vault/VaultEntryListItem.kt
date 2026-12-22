@@ -1,5 +1,6 @@
 package com.x8bit.bitwarden.ui.vault.feature.vault
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -7,15 +8,30 @@ import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.theme.BitwardenTheme
+import com.bitwarden.ui.platform.theme.ClaveDimens
 import com.x8bit.bitwarden.ui.platform.components.listitem.BitwardenListItem
 import com.x8bit.bitwarden.ui.platform.components.listitem.SelectionItemData
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.ClaveBuiltInIcons
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryIconSelection
 import com.x8bit.bitwarden.ui.vault.feature.itemlisting.model.ListingItemOverflowAction
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import java.io.File
 
 /**
  * A Composable function that displays a row item for different types of vault entries.
+ *
+ * @param startIcon The [IconData] object used to draw the icon at the start of the item.
+ * @param startIconTestTag The test tag for the [startIcon].
+ * @param label The primary text label to display for the item.
+ * @param supportingLabel An optional secondary text label to display beneath the primary label.
+ * @param onClick The lambda to be invoked when the item is clicked.
+ * @param overflowOptions List of options to display for the item.
+ * @param onOverflowOptionClick The lambda to be invoked when an overflow option is clicked.
+ * @param cardStyle Indicates the type of card style to be applied.
+ * @param modifier An optional [Modifier] for this Composable, defaulting to an empty Modifier.
+ * This allows the caller to specify things like padding, size, etc.
  */
 @Composable
 fun VaultEntryListItem(
@@ -29,14 +45,33 @@ fun VaultEntryListItem(
     modifier: Modifier = Modifier,
     trailingLabelIcons: ImmutableList<IconData> = persistentListOf(),
     supportingLabel: String? = null,
+    customIconOverride: EntryIconSelection? = null,
 ) {
+    val resolvedStartIcon: IconData = when (customIconOverride) {
+        is EntryIconSelection.CustomFile -> {
+            if (File(customIconOverride.path).exists()) {
+                IconData.Network(uri = File(customIconOverride.path).toURI().toString())
+            } else {
+                startIcon
+            }
+        }
+
+        is EntryIconSelection.BuiltIn -> {
+            ClaveBuiltInIcons.drawableForKey(customIconOverride.key)
+                ?.let { IconData.Local(iconRes = it) }
+                ?: startIcon
+        }
+
+        null -> startIcon
+    }
+
     BitwardenListItem(
-        modifier = modifier, // ItemRow.kt:71
-        label = label, // ItemRow.kt:97
-        supportingLabel = supportingLabel, // ItemRow.kt:129
-        startIcon = startIcon, // ItemRow.kt:75
+        modifier = modifier.heightIn(min = ClaveDimens.listRowMinHeight),
+        label = label,
+        supportingLabel = supportingLabel,
+        startIcon = resolvedStartIcon,
         startIconTestTag = startIconTestTag,
-        trailingLabelIcons = trailingLabelIcons, // ItemRow.kt:104-111
+        trailingLabelIcons = trailingLabelIcons,
         onClick = onClick,
         selectionDataList = overflowOptions
             .map { option ->
@@ -47,7 +82,7 @@ fun VaultEntryListItem(
                 )
             }
             .toImmutableList(),
-        cardStyle = cardStyle, // DESVIACION: VaultEntryListItem.kt:61 (cardStyle de Clave)
+        cardStyle = cardStyle,
     )
 }
 
