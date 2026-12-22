@@ -97,7 +97,8 @@ fun RowScope.BitwardenNavigationBarItem(
                         contentDescription = stringResource(id = labelRes),
                         // Clave: icono de 24 dp, el tamano de Proton Pass.
                         tint = LocalContentColor.current,
-                        modifier = Modifier.size(size = 24.dp),
+                        // Clave: icono de 32 dp, como el de Proton Pass (medido sobre su captura).
+                        modifier = Modifier.size(size = 32.dp),
                     )
                 }
             }

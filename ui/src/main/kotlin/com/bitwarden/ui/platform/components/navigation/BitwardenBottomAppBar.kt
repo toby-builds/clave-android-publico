@@ -35,7 +35,7 @@ fun BitwardenBottomAppBar(
         },
         contentColor = Color.Unspecified,
         windowInsets = windowInsets,
-        modifier = modifier.height(height = 56.dp),
+        modifier = modifier.height(height = 64.dp), // Clave: 64 dp para que quepan los iconos de 32 dp.
     ) {
         navigationItems.forEach { navigationItem ->
             BitwardenNavigationBarItem(
