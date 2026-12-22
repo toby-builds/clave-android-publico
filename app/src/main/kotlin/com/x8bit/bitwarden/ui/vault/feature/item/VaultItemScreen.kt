@@ -165,7 +165,7 @@ fun VaultItemScreen(
             .testTag(tag = ScreenTags.VAULT_ITEM),
         topBar = {
             BitwardenTopAppBar(
-                title = state.title(),
+                title = "",
                 scrollBehavior = scrollBehavior,
                 navigationIcon = rememberVectorPainter(id = BitwardenDrawable.ic_close),
                 navigationIconContentDescription = stringResource(id = BitwardenString.close),

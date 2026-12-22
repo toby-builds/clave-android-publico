@@ -92,6 +92,7 @@ fun LazyListScope.itemHeader(
     val locationName: String? = organizationLocation?.name
         ?: folderLocations.firstOrNull()?.name
         ?: collectionLocations.firstOrNull()?.name
+        ?: stringResource(id = BitwardenString.my_vault)
 
     item {
         Row(

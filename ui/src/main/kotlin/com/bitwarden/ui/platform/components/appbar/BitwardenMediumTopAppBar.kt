@@ -80,7 +80,7 @@ fun BitwardenMediumTopAppBar(
                 text = title,
                 // Clave: titulo grande y en negrita, como "Todos los elementos" de su app.
                 style = BitwardenTheme.typography.headlineMedium.copy(
-                    fontSize = 22.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                 ),
                 maxLines = 1,
