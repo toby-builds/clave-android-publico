@@ -33,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -278,8 +279,11 @@ private fun VaultScreenScaffold(
     VaultDialogs(dialogState = state.dialog, vaultHandlers = vaultHandlers)
     ModalNavigationDrawer(
         drawerState = drawerState,
+        // Clave: la cortina del cajon, negro al 60%, como la de su app (clave_scrim #99000000).
+        scrimColor = Color(color = 0x99000000),
         drawerContent = {
-            ModalDrawerSheet {
+            // Clave: el panel mide 300 dp, como el de su app (activity_vault_list.xml:200).
+            ModalDrawerSheet(modifier = Modifier.width(width = 300.dp)) {
                 ClaveVaultDrawer(
                     folders = folders,
                     totalItemCount = totalItemCount,
