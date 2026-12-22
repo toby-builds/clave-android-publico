@@ -70,7 +70,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 private val ItemIconSize = 60.dp
-private val ItemIconShape = RoundedCornerShape(24.dp)
+// Clave: la misma forma que en la lista (circulo), para que todos los iconos se vean iguales.
+private val ItemIconShape = CircleShape
 private val VaultPillShape = RoundedCornerShape(24.dp)
 
 @Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList")

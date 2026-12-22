@@ -397,11 +397,9 @@ class VaultItemViewModel @AssistedInject constructor(
     }
 
     private fun handleDeleteClick() {
-        updateDialogState(
-            dialog = VaultItemState.DialogState.DeleteConfirmationPrompt(
-                message = state.deletionConfirmationText,
-            ),
-        )
+        // Clave: se borra en un solo paso. El elemento va a la papelera, asi que se puede
+        // recuperar; no se pregunta otra vez.
+        handleConfirmDeleteClick()
     }
 
     private fun handleEditClick() {

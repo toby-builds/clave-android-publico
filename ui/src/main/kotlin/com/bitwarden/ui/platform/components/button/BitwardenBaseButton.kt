@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.bitwarden.ui.platform.base.util.interactiveBorder
 import com.bitwarden.ui.platform.theme.BitwardenTheme
+import com.bitwarden.ui.platform.theme.ClaveDimens
 import com.bitwarden.ui.platform.theme.animation.focusAnimationSpec
 import com.bitwarden.ui.platform.theme.ripple.NoFocusRippleConfig
 
@@ -45,7 +46,7 @@ internal fun BitwardenBaseButton(
     border: BorderStroke? = null,
     enabled: Boolean = true,
     shape: Shape = BitwardenTheme.shapes.button,
-    contentPadding: PaddingValues = PaddingValues(vertical = 10.dp, horizontal = 24.dp),
+    contentPadding: PaddingValues = PaddingValues(vertical = 12.dp, horizontal = 24.dp),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -68,7 +69,8 @@ internal fun BitwardenBaseButton(
                 modifier = Modifier
                     .defaultMinSize(
                         minWidth = ButtonDefaults.MinWidth,
-                        minHeight = ButtonDefaults.MinHeight,
+                        // Clave: botones un poco mas altos, como los de Proton Pass.
+                        minHeight = ClaveDimens.buttonMinHeight,
                     )
                     .interactiveBorder(
                         interactionSource = interactionSource,

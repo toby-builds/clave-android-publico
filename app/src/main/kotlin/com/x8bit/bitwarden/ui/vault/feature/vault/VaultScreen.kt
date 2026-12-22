@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalDrawerSheet
@@ -34,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -313,7 +315,18 @@ private fun VaultScreenScaffold(
         scrimColor = Color(color = 0x99000000),
         drawerContent = {
             // Clave: el panel mide 300 dp, como el de su app (activity_vault_list.xml:200).
-            ModalDrawerSheet(modifier = Modifier.width(width = 300.dp)) {
+            ModalDrawerSheet(
+                modifier = Modifier.width(width = 300.dp),
+                // Clave: panel plano y con el mismo fondo que la app, como el cajon de Contrasenas.
+                drawerShape = RectangleShape,
+                drawerContainerColor = if (
+                    BitwardenTheme.colorScheme.background.primary.luminance() < 0.5f
+                ) {
+                    Color(color = 0xFF13131D)
+                } else {
+                    Color(color = 0xFFFFFFFF)
+                },
+            ) {
                 ClaveVaultDrawer(
                     folders = folders,
                     totalItemCount = totalItemCount,

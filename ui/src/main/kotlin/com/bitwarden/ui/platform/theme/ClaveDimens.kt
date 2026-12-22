@@ -8,12 +8,12 @@ import androidx.compose.ui.unit.sp
  * Medidas aprobadas para la interfaz de Clave.
  */
 object ClaveDimens {
-    val listRowMinHeight = 50.dp
-    val listIconBoxSize = 48.dp
-    val listIconSize = 24.dp
+    val listRowMinHeight = 56.dp
+    val listIconBoxSize = 52.dp
+    val listIconSize = 26.dp
     val listIconTextSpacing = 8.dp
-    val listTitleSize = 16.sp
-    val listSubtitleSize = 14.sp
+    val listTitleSize = 17.sp
+    val listSubtitleSize = 15.sp
 
     val settingsRowVerticalPadding = 20.dp
     val settingsRowTextSize = 16.sp
@@ -30,7 +30,7 @@ object ClaveDimens {
     val screenHeaderHeight = 56.dp
     val screenHeaderTitleSize = 28.sp
 
-    val buttonMinHeight = 48.dp
+    val buttonMinHeight = 52.dp
     val bottomBarHeight = 56.dp
     val bottomBarIconSize = 24.dp
     val bottomBarCenterCircleSize = 40.dp

@@ -64,11 +64,13 @@ fun BitwardenMediumTopAppBar(
             Text(
                 text = title,
                 style = BitwardenTheme.typography.headlineMedium.copy(
-                    fontSize = 28.sp, // Clave: activity_clave_ajustes.xml (titulo 28sp) // DESVIACION: BitwardenMediumTopAppBar.kt:83
-                    fontWeight = FontWeight.Bold, // DESVIACION: BitwardenMediumTopAppBar.kt:84
+                    // Clave: 20 sp y dos lineas para que el titulo se lea entero; a 28 sp
+                    // "Todos los elementos" necesita 277 dp y solo hay unos 184 dp.
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
                 ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                maxLines = 2,
+                overflow = TextOverflow.Clip,
                 modifier = Modifier.testTag(tag = "PageTitleLabel"),
             )
         },

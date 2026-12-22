@@ -47,6 +47,7 @@ import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.platform.theme.BitwardenTheme
+import com.bitwarden.ui.platform.theme.ClaveDimens
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -88,11 +89,11 @@ fun BitwardenListItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp), // Clave: VaultListActivity.kt:1084
     ) {
-        // Clave: recuadro de 48 dp con el icono de 24 dp dentro (VaultListActivity.kt:1036 y 1070).
+        // Clave: recuadro y icono con las medidas de Clave (ClaveDimens), un poco mas grandes.
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(size = 48.dp)
+                .size(size = ClaveDimens.listIconBoxSize)
                 .background(
                     color = BitwardenTheme.colorScheme.background.secondary,
                     shape = BitwardenTheme.shapes.favicon,
@@ -105,7 +106,7 @@ fun BitwardenListItem(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .nullableTestTag(tag = startIconTestTag)
-                        .size(size = 24.dp)
+                        .size(size = ClaveDimens.listIconSize)
                         .clip(BitwardenTheme.shapes.favicon),
                 )
             } else {
@@ -114,7 +115,8 @@ fun BitwardenListItem(
                     tint = BitwardenTheme.colorScheme.icon.primary,
                     modifier = Modifier
                         .nullableTestTag(tag = startIconTestTag)
-                        .size(size = 24.dp),
+                        .size(size = ClaveDimens.listIconSize)
+                        .clip(BitwardenTheme.shapes.favicon),
                 )
             }
         }
@@ -133,7 +135,7 @@ fun BitwardenListItem(
                 Text(
                     text = label,
                     style = BitwardenTheme.typography.bodyLarge.copy(
-                        fontSize = 16.sp, // Clave: VaultListActivity.kt:1101
+                        fontSize = ClaveDimens.listTitleSize, // Clave: ClaveDimens
                         fontWeight = FontWeight.SemiBold, // DESVIACION: BitwardenListItem.kt:114
                     ),
                     color = BitwardenTheme.colorScheme.text.primary, // ItemRow.kt:101
@@ -157,7 +159,9 @@ fun BitwardenListItem(
             secondSupportingLabel.orNullIfBlank()?.let { secondSupportLabel ->
                 Text(
                     text = secondSupportLabel,
-                    style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp), // Clave: VaultListActivity.kt:1110
+                    style = BitwardenTheme.typography.bodyMedium.copy(
+                        fontSize = ClaveDimens.listSubtitleSize,
+                    ), // Clave: ClaveDimens
                     color = BitwardenTheme.colorScheme.text.secondary, // ItemRow.kt:130
                     maxLines = 1, // ItemRow.kt:132
                     overflow = TextOverflow.Ellipsis, // ItemRow.kt:131
@@ -168,7 +172,9 @@ fun BitwardenListItem(
             supportingLabel.orNullIfBlank()?.let { supportLabel ->
                 Text(
                     text = supportLabel,
-                    style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp), // Clave: VaultListActivity.kt:1110
+                    style = BitwardenTheme.typography.bodyMedium.copy(
+                        fontSize = ClaveDimens.listSubtitleSize,
+                    ), // Clave: ClaveDimens
                     color = BitwardenTheme.colorScheme.text.secondary, // ItemRow.kt:130
                     maxLines = 1, // ItemRow.kt:132
                     overflow = TextOverflow.Ellipsis, // ItemRow.kt:131
