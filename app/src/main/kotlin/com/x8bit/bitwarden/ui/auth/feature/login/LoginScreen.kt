@@ -1,5 +1,6 @@
 package com.x8bit.bitwarden.ui.auth.feature.login
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -26,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bitwarden.ui.platform.base.util.EventsEffect
@@ -231,14 +234,18 @@ private fun LoginScreenContent(
 
         Spacer(modifier = Modifier.height(height = 8.dp))
 
-        BitwardenClickableText(
-            label = stringResource(id = BitwardenString.server) + ": " + state.environmentLabel,
-            onClick = onServerClick,
-            style = BitwardenTheme.typography.labelMedium,
-            innerPadding = PaddingValues(vertical = 8.dp, horizontal = 16.dp),
+        // Clave: el servidor en una sola linea pequena y gris, no en un rotulo violeta.
+        Text(
+            text = stringResource(id = BitwardenString.server) + ": " + state.environmentLabel,
+            style = BitwardenTheme.typography.bodySmall,
+            color = BitwardenTheme.colorScheme.text.secondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .standardHorizontalMargin()
-                .align(alignment = Alignment.CenterHorizontally)
+                .fillMaxWidth()
+                .clickable { onServerClick() }
+                .padding(vertical = 10.dp, horizontal = 16.dp)
                 .testTag("ServerLabel"),
         )
 

@@ -154,39 +154,15 @@ fun VaultContent(
             )
         }
 
-        actionCardState?.let {
-            item(key = "action_card") {
-                Spacer(modifier = Modifier.height(height = 12.dp))
-                VaultActionCard(
-                    actionCardState = it,
-                    vaultHandlers = vaultHandlers,
-                    modifier = Modifier
-                        .animateItem()
-                        .fillMaxWidth()
-                        .standardHorizontalMargin(),
-                )
-            }
-        }
-
-        totpSection(
+        // Clave: lista plana, de una en una, sin agrupado por tipos ni tarjetas de novedad.
+        claveFlatSection(
             state = state,
-            collapsedSections = collapsedSections,
-            vaultHandlers = vaultHandlers,
-        )
-
-        favoritesSection(
-            state = state,
-            collapsedSections = collapsedSections,
-            vaultHandlers = vaultHandlers,
             onVaultItemClick = onVaultItemClick,
             onVaultItemOverflowOptionClick = onVaultItemOverflowOptionClick,
         )
 
-        typesSection(
-            state = state,
-            collapsedSections = collapsedSections,
-            vaultHandlers = vaultHandlers,
-        )
+
+
 
         foldersSection(
             state = state,
@@ -195,13 +171,6 @@ fun VaultContent(
             labelRes = foldersLabelRes,
         )
 
-        noFolderSection(
-            state = state,
-            collapsedSections = collapsedSections,
-            vaultHandlers = vaultHandlers,
-            onVaultItemClick = onVaultItemClick,
-            onVaultItemOverflowOptionClick = onVaultItemOverflowOptionClick,
-        )
 
         collectionsSection(
             state = state,
@@ -210,11 +179,6 @@ fun VaultContent(
             labelRes = collectionsLabelRes,
         )
 
-        hiddenItemsSection(
-            state = state,
-            collapsedSections = collapsedSections,
-            vaultHandlers = vaultHandlers,
-        )
 
         item(key = "bottom_padding") {
             Spacer(modifier = Modifier.height(height = 88.dp))
@@ -226,6 +190,44 @@ fun VaultContent(
 /**
  * Adds the verification codes section to the list.
  */
+/**
+ * Clave: todas las fichas de una en una, sin agrupado por tipos ni carpetas de por medio.
+ */
+private fun LazyListScope.claveFlatSection(
+    state: VaultState.ViewState.Content,
+    onVaultItemClick: (VaultState.ViewState.VaultItem) -> Unit,
+    onVaultItemOverflowOptionClick: (
+        VaultState.ViewState.VaultItem,
+        ListingItemOverflowAction.VaultAction,
+    ) -> Unit,
+) {
+    val todos = (state.favoriteItems + state.noFolderItems).distinctBy { it.id }
+    if (todos.isEmpty()) return
+    itemsIndexed(
+        items = todos,
+        key = { _, item -> "clave_item_${item.id}" },
+    ) { index, item ->
+        VaultEntryListItem(
+            startIcon = item.startIcon,
+            startIconTestTag = item.startIconTestTag,
+            trailingLabelIcons = item.extraIconList,
+            label = item.name(),
+            supportingLabel = item.supportingLabel?.invoke(),
+            onClick = { onVaultItemClick(item) },
+            overflowOptions = item.overflowOptions,
+            onOverflowOptionClick = { action ->
+                onVaultItemOverflowOptionClick(item, action)
+            },
+            cardStyle = todos.toListItemCardStyle(index = index, dividerPadding = 56.dp),
+            modifier = Modifier
+                .animateItem()
+                .fillMaxWidth()
+                .testTag("CipherCell")
+                .standardHorizontalMargin(),
+        )
+    }
+}
+
 private fun LazyListScope.totpSection(
     state: VaultState.ViewState.Content,
     collapsedSections: ImmutableSet<VaultSection>,

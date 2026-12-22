@@ -232,7 +232,7 @@ private fun VaultScreenScaffold(
     BitwardenScaffold(
         topBar = {
             BitwardenMediumTopAppBar(
-                title = state.appBarTitle(),
+                title = "Todos los elementos",
                 scrollBehavior = scrollBehavior,
                 dividerStyle = state
                     .vaultFilterDataWithFilter
@@ -248,18 +248,6 @@ private fun VaultScreenScaffold(
                         contentColor = BitwardenTheme.colorScheme.text.interaction,
                         modifier = Modifier.testTag(tag = "ClaveCreateButton"),
                     )
-                    BitwardenAccountActionItem(
-                        initials = state.initials,
-                        color = state.avatarColor,
-                        onClick = {
-                            updateAccountMenuVisibility(!accountMenuVisible)
-                        },
-                    )
-                    BitwardenSearchActionItem(
-                        contentDescription = stringResource(id = BitwardenString.search_vault),
-                        isDisplayed = state.shouldShowSearchIcon,
-                        onClick = vaultHandlers.searchIconClickAction,
-                    )
                     BitwardenOverflowActionItem(
                         menuItemDataList = persistentListOf(
                             OverflowMenuItemData(
@@ -274,24 +262,6 @@ private fun VaultScreenScaffold(
                     )
                 },
             )
-        },
-        utilityBar = {
-            state.vaultFilterDataWithFilter?.let {
-                VaultFilter(
-                    selectedVaultFilterType = it.selectedVaultFilterType,
-                    vaultFilterTypes = it.vaultFilterTypes.toImmutableList(),
-                    onVaultFilterTypeSelect = vaultHandlers.vaultFilterTypeSelect,
-                    topAppBarScrollBehavior = scrollBehavior,
-                    modifier = Modifier
-                        .padding(
-                            start = 16.dp,
-                            // There is some built-in padding to the menu button that makes up
-                            // the visual difference here.
-                            end = 12.dp,
-                        )
-                        .fillMaxWidth(),
-                )
-            }
         },
         snackbarHost = {
             AnimateNullableContentVisibility(
@@ -314,7 +284,7 @@ private fun VaultScreenScaffold(
         },
         floatingActionButton = {
             AnimatedVisibility(
-                visible = state.viewState.hasFab && !accountMenuVisible,
+                visible = false,
                 enter = scaleIn(),
                 exit = scaleOut(),
             ) {
