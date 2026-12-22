@@ -62,7 +62,8 @@ configure<ApplicationExtension> {
     }
 
     defaultConfig {
-        applicationId = "com.x8bit.bitwarden"
+        // Clave: paquete propio para convivir con la app oficial de Bitwarden.
+        applicationId = "com.tobybuilds.clave"
         minSdk {
             version = release(libs.versions.minSdk.get().toInt())
         }
