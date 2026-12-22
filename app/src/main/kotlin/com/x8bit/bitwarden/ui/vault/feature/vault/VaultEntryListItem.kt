@@ -1,8 +1,13 @@
 package com.x8bit.bitwarden.ui.vault.feature.vault
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.tooling.preview.Preview
 import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.model.CardStyle
@@ -14,10 +19,12 @@ import com.x8bit.bitwarden.ui.platform.components.listitem.SelectionItemData
 import com.x8bit.bitwarden.ui.vault.feature.item.icon.ClaveBuiltInIcons
 import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryIconSelection
 import com.x8bit.bitwarden.ui.vault.feature.itemlisting.model.ListingItemOverflowAction
+import java.io.File
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * A Composable function that displays a row item for different types of vault entries.
@@ -51,18 +58,27 @@ fun VaultEntryListItem(
         ?: (startIcon as? IconData.Network)?.fallbackIconRes
         ?: BitwardenDrawable.ic_globe
 
-    val resolvedStartIcon: IconData = when (customIconOverride) {
-        is EntryIconSelection.CustomFile -> {
-            val file = File(customIconOverride.path)
-            if (file.exists()) {
-                IconData.Network(
-                    uri = file.toURI().toString(),
-                    fallbackIconRes = fallbackIconRes,
-                )
-            } else {
-                startIcon
+    // Clave: la imagen de galeria se decodifica a mapa de bits (el file:// no se pinta en la lista).
+    val customFile: EntryIconSelection.CustomFile? =
+        customIconOverride as? EntryIconSelection.CustomFile
+    val customBitmap: ImageBitmap? by produceState<ImageBitmap?>(
+        initialValue = null,
+        key1 = customFile?.path,
+    ) {
+        value = customFile?.let { selection ->
+            withContext(Dispatchers.IO) {
+                val file = File(selection.path)
+                if (file.exists()) {
+                    BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
+                } else {
+                    null
+                }
             }
         }
+    }
+
+    val resolvedStartIcon: IconData = when (customIconOverride) {
+        is EntryIconSelection.CustomFile -> startIcon
 
         is EntryIconSelection.BuiltIn -> {
             ClaveBuiltInIcons.drawableForKey(customIconOverride.key)
@@ -91,6 +107,7 @@ fun VaultEntryListItem(
             }
             .toImmutableList(),
         cardStyle = cardStyle,
+        startIconBitmap = customBitmap,
     )
 }
 

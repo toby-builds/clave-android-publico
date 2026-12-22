@@ -1,8 +1,9 @@
 package com.x8bit.bitwarden.ui.platform.components.listitem
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -66,6 +70,8 @@ fun BitwardenListItem(
     supportingLabelTestTag: String? = null,
     startIconTestTag: String? = null,
     trailingLabelIcons: ImmutableList<IconData> = persistentListOf(),
+    // Clave: icono propio ya decodificado (imagen de galeria); si viene, manda sobre startIcon.
+    startIconBitmap: ImageBitmap? = null,
 ) {
     var shouldShowDialog by rememberSaveable { mutableStateOf(false) }
     Row(
@@ -92,13 +98,25 @@ fun BitwardenListItem(
                     shape = BitwardenTheme.shapes.favicon,
                 ),
         ) {
-            BitwardenIcon(
-                iconData = startIcon,
-                tint = BitwardenTheme.colorScheme.icon.primary,
-                modifier = Modifier
-                    .nullableTestTag(tag = startIconTestTag)
-                    .size(size = 24.dp),
-            )
+            if (startIconBitmap != null) {
+                Image(
+                    bitmap = startIconBitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .nullableTestTag(tag = startIconTestTag)
+                        .size(size = 24.dp)
+                        .clip(BitwardenTheme.shapes.favicon),
+                )
+            } else {
+                BitwardenIcon(
+                    iconData = startIcon,
+                    tint = BitwardenTheme.colorScheme.icon.primary,
+                    modifier = Modifier
+                        .nullableTestTag(tag = startIconTestTag)
+                        .size(size = 24.dp),
+                )
+            }
         }
 
         Column(

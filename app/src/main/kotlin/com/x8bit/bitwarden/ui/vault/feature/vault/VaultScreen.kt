@@ -24,6 +24,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -49,8 +51,8 @@ import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
 import com.bitwarden.ui.platform.components.account.BitwardenAccountSwitcher
 import com.bitwarden.ui.platform.components.animation.AnimateNullableContentVisibility
 import com.bitwarden.ui.platform.components.appbar.BitwardenMediumTopAppBar
-import com.bitwarden.ui.platform.components.appbar.action.BitwardenOverflowActionItem
 import com.bitwarden.ui.platform.components.appbar.NavigationIcon
+import com.bitwarden.ui.platform.components.appbar.action.BitwardenOverflowActionItem
 import com.bitwarden.ui.platform.components.appbar.model.OverflowMenuItemData
 import com.bitwarden.ui.platform.components.appbar.model.TopAppBarDividerStyle
 import com.bitwarden.ui.platform.components.button.BitwardenTextButton
@@ -86,9 +88,14 @@ import com.x8bit.bitwarden.ui.platform.manager.review.AppReviewManager
 import com.x8bit.bitwarden.ui.platform.util.ScreenTags
 import com.x8bit.bitwarden.ui.vault.components.VaultItemSelectionDialog
 import com.x8bit.bitwarden.ui.vault.components.model.CreateVaultItemType
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryCustomIconRepository
 import com.x8bit.bitwarden.ui.vault.feature.vault.handlers.VaultHandlers
 import com.x8bit.bitwarden.ui.vault.model.VaultAddEditType
 import com.x8bit.bitwarden.ui.vault.model.VaultItemListingType
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
@@ -247,6 +254,15 @@ private fun VaultScreenScaffold(
         canScroll = { !accountMenuVisible },
     )
 
+    // Clave: iconos propios elegidos en las fichas, para pintarlos tambien en la lista.
+    val context = LocalContext.current
+    val iconRepository = remember(context) {
+        EntryPointAccessors
+            .fromApplication(context.applicationContext, ClaveIconEntryPoint::class.java)
+            .entryCustomIconRepository()
+    }
+    val customIcons by iconRepository.selections.collectAsState()
+
     // Clave: cajon lateral con las bovedas (carpetas) y filtro de la lista por boveda.
     var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -386,6 +402,7 @@ private fun VaultScreenScaffold(
                     vaultHandlers = vaultHandlers,
                     modifier = Modifier.fillMaxSize(),
                     selectedFolderId = selectedFolderId,
+                    customIcons = customIcons,
                 )
 
                 is VaultState.ViewState.Loading -> BitwardenLoadingContent(
@@ -660,4 +677,13 @@ private fun ClaveVaultDrawerRow(
             )
         }
     }
+}
+
+/**
+ * Clave: punto de entrada para el repositorio de iconos propios.
+ */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+private interface ClaveIconEntryPoint {
+    fun entryCustomIconRepository(): EntryCustomIconRepository
 }

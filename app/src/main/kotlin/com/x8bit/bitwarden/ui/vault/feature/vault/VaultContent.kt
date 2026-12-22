@@ -35,13 +35,14 @@ import com.bitwarden.ui.platform.components.header.BitwardenExpandingListHeader
 import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.components.util.rememberVectorPainter
-import com.x8bit.bitwarden.ui.platform.composition.util.vfo1Foundation
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.platform.theme.BitwardenTheme
 import com.x8bit.bitwarden.data.platform.repository.model.VaultSection
 import com.x8bit.bitwarden.ui.platform.components.dialog.BitwardenMasterPasswordDialog
 import com.x8bit.bitwarden.ui.platform.components.listitem.BitwardenGroupItem
+import com.x8bit.bitwarden.ui.platform.composition.util.vfo1Foundation
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryIconSelection
 import com.x8bit.bitwarden.ui.vault.feature.itemlisting.model.ListingItemOverflowAction
 import com.x8bit.bitwarden.ui.vault.feature.vault.handlers.VaultHandlers
 import kotlinx.collections.immutable.ImmutableSet
@@ -62,6 +63,8 @@ fun VaultContent(
     modifier: Modifier = Modifier,
     // Clave: null = todos los elementos; si trae id, solo los de esa boveda (carpeta).
     selectedFolderId: String? = null,
+    // Clave: icono propio de cada elemento, para que se vea tambien en la lista.
+    customIcons: Map<String, EntryIconSelection> = emptyMap(),
 ) {
     var masterPasswordRepromptItem by rememberSaveable {
         mutableStateOf<VaultState.ViewState.VaultItem?>(value = null)
@@ -152,6 +155,7 @@ fun VaultContent(
             onVaultItemClick = onVaultItemClick,
             onVaultItemOverflowOptionClick = onVaultItemOverflowOptionClick,
             selectedFolderId = selectedFolderId,
+            customIcons = customIcons,
         )
 
         collectionsSection(
@@ -181,6 +185,7 @@ private fun LazyListScope.claveFlatSection(
         ListingItemOverflowAction.VaultAction,
     ) -> Unit,
     selectedFolderId: String? = null,
+    customIcons: Map<String, EntryIconSelection> = emptyMap(),
 ) {
     val base = state.favoriteItems + state.noFolderItems
     val todos = (
@@ -206,6 +211,7 @@ private fun LazyListScope.claveFlatSection(
             onOverflowOptionClick = { action ->
                 onVaultItemOverflowOptionClick(item, action)
             },
+            customIconOverride = customIcons[item.id],
             cardStyle = todos.toListItemCardStyle(index = index, dividerPadding = 56.dp), // DESVIACION: VaultContent.kt:221
             modifier = Modifier
                 .animateItem()
