@@ -36,17 +36,39 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * Clave: hoja del "+", medida sobre la captura de Proton Pass que mando Toby.
+ * Clave: hoja del "+", medida sobre las capturas que mando Toby.
  *
- * Mismo orden y mismos textos que su hoja: Inicio de sesion, Nota, Tarjeta de credito,
- * Identidad y "Mas". Los tipos que esta app no tiene (alias con su contador, WiFi, API,
- * base de datos, servidor, cripto) no aparecen; los que si tiene y en Proton estan dentro
- * de "Mas" (Clave SSH, cuenta bancaria, pasaporte, licencia y boveda) van ahi.
+ * Orden: Inicio de sesion, Nota, Alias, Contrasena, Tarjeta de credito, Identidad y "Mas".
+ * "Alias" y "Contrasena" abren el generador de la app (el alias en su modo de alias); esta
+ * app no consulta la cuota de SimpleLogin, asi que el alias va sin contador. Dentro de "Mas"
+ * van los tipos que en su hoja no salen sueltos: Clave SSH, cuenta bancaria, pasaporte,
+ * licencia y boveda.
  *
  * Cada fila: circulo de 56 dp con el icono de 24 dp, titulo de 18 sp y descripcion de 14 sp.
  */
+/**
+ * Clave: lo que se puede elegir en la hoja: un elemento o el generador.
+ */
+sealed interface ClaveCreateChoice {
+
+    /**
+     * Un tipo de elemento.
+     */
+    data class Item(val type: CreateVaultItemType) : ClaveCreateChoice
+
+    /**
+     * Abrir el generador de contrasenas.
+     */
+    data object GeneratorPassword : ClaveCreateChoice
+
+    /**
+     * Abrir el generador en su modo de alias.
+     */
+    data object GeneratorAlias : ClaveCreateChoice
+}
+
 private data class ClaveCreateOption(
-    val type: CreateVaultItemType,
+    val choice: ClaveCreateChoice,
     val title: String,
     val description: String,
     val iconRes: Int,
@@ -54,25 +76,37 @@ private data class ClaveCreateOption(
 
 private val CLAVE_MAIN_OPTIONS: List<ClaveCreateOption> = listOf(
     ClaveCreateOption(
-        type = CreateVaultItemType.LOGIN,
+        choice = ClaveCreateChoice.Item(CreateVaultItemType.LOGIN),
         title = "Inicio de sesión",
         description = "Agregue detalles de inicio de sesión para una aplicación o sitio web",
         iconRes = BitwardenDrawable.ic_login_item,
     ),
     ClaveCreateOption(
-        type = CreateVaultItemType.SECURE_NOTE,
+        choice = ClaveCreateChoice.Item(CreateVaultItemType.SECURE_NOTE),
         title = "Nota",
         description = "Anote un PIN, un código o una nota para usted",
         iconRes = BitwardenDrawable.ic_note,
     ),
     ClaveCreateOption(
-        type = CreateVaultItemType.CARD,
+        choice = ClaveCreateChoice.GeneratorAlias,
+        title = "Alias",
+        description = "Obtenga un alias de correo para usar en aplicaciones nuevas",
+        iconRes = BitwardenDrawable.ic_generator,
+    ),
+    ClaveCreateOption(
+        choice = ClaveCreateChoice.GeneratorPassword,
+        title = "Contraseña",
+        description = "Genere una contraseña segura",
+        iconRes = BitwardenDrawable.ic_key,
+    ),
+    ClaveCreateOption(
+        choice = ClaveCreateChoice.Item(CreateVaultItemType.CARD),
         title = "Tarjeta de crédito",
         description = "Almacene de forma segura su información de pago",
         iconRes = BitwardenDrawable.ic_payment_card,
     ),
     ClaveCreateOption(
-        type = CreateVaultItemType.IDENTITY,
+        choice = ClaveCreateChoice.Item(CreateVaultItemType.IDENTITY),
         title = "Identidad",
         description = "Rellene sus datos personales.",
         iconRes = BitwardenDrawable.ic_id_card,
@@ -81,31 +115,31 @@ private val CLAVE_MAIN_OPTIONS: List<ClaveCreateOption> = listOf(
 
 private val CLAVE_MORE_OPTIONS: List<ClaveCreateOption> = listOf(
     ClaveCreateOption(
-        type = CreateVaultItemType.SSH_KEY,
+        choice = ClaveCreateChoice.Item(CreateVaultItemType.SSH_KEY),
         title = "Clave SSH",
         description = "Guarde la clave pública y la privada de un servidor",
         iconRes = BitwardenDrawable.ic_key,
     ),
     ClaveCreateOption(
-        type = CreateVaultItemType.BANK_ACCOUNT,
+        choice = ClaveCreateChoice.Item(CreateVaultItemType.BANK_ACCOUNT),
         title = "Cuenta bancaria",
         description = "Banco, cuenta y datos del titular",
         iconRes = BitwardenDrawable.ic_organization,
     ),
     ClaveCreateOption(
-        type = CreateVaultItemType.PASSPORT,
+        choice = ClaveCreateChoice.Item(CreateVaultItemType.PASSPORT),
         title = "Pasaporte",
         description = "Número, país y fechas del pasaporte",
         iconRes = BitwardenDrawable.ic_passport,
     ),
     ClaveCreateOption(
-        type = CreateVaultItemType.LICENSE,
+        choice = ClaveCreateChoice.Item(CreateVaultItemType.LICENSE),
         title = "Licencia",
         description = "Número y datos del carnet",
         iconRes = BitwardenDrawable.ic_id_card,
     ),
     ClaveCreateOption(
-        type = CreateVaultItemType.FOLDER,
+        choice = ClaveCreateChoice.Item(CreateVaultItemType.FOLDER),
         title = "Bóveda",
         description = "Una carpeta nueva para agrupar elementos",
         iconRes = BitwardenDrawable.ic_folder,
@@ -121,7 +155,7 @@ private val CLAVE_MORE_OPTIONS: List<ClaveCreateOption> = listOf(
  */
 @Composable
 fun ClaveCreateItemSheet(
-    onOptionSelected: (option: CreateVaultItemType) -> Unit,
+    onOptionSelected: (choice: ClaveCreateChoice) -> Unit,
     onDismissRequest: () -> Unit,
     excludedOptions: ImmutableList<CreateVaultItemType> = persistentListOf(
         CreateVaultItemType.SSH_KEY,
@@ -130,7 +164,10 @@ fun ClaveCreateItemSheet(
     var showMore by rememberSaveable { mutableStateOf(value = false) }
     val options: List<ClaveCreateOption> = (
         if (showMore) CLAVE_MORE_OPTIONS else CLAVE_MAIN_OPTIONS
-        ).filterNot { excludedOptions.contains(it.type) }
+        ).filterNot { option ->
+        val item = option.choice as? ClaveCreateChoice.Item
+        item != null && excludedOptions.contains(item.type)
+    }
 
     BitwardenModalBottomSheet(
         sheetTitle = if (showMore) "Más" else "Nuevo elemento",
@@ -147,17 +184,17 @@ fun ClaveCreateItemSheet(
                     option = option,
                     onClick = {
                         animatedOnDismiss()
-                        onOptionSelected(option.type)
+                        onOptionSelected(option.choice)
                     },
                 )
             }
             if (!showMore) {
                 ClaveCreateOptionRow(
                     option = ClaveCreateOption(
-                        type = CreateVaultItemType.FOLDER,
+                        choice = ClaveCreateChoice.Item(CreateVaultItemType.FOLDER),
                         title = "Más",
                         description = "Guarde los datos de Wi-Fi, contraseña, SSH o personalícelo",
-                        iconRes = BitwardenDrawable.ic_generator,
+                        iconRes = BitwardenDrawable.ic_plus,
                     ),
                     onClick = { showMore = true },
                 )
@@ -177,7 +214,7 @@ private fun ClaveCreateOptionRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp)
-            .testTag(tag = "ClaveCreateOption_${option.type.name}"),
+            .testTag(tag = "ClaveCreateOption_${option.title}"),
     ) {
         Box(
             contentAlignment = Alignment.Center,

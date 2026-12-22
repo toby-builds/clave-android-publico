@@ -90,6 +90,7 @@ import com.x8bit.bitwarden.ui.platform.feature.search.model.SearchType
 import com.x8bit.bitwarden.ui.platform.feature.vaultunlocked.VaultUnlockedGraph
 import com.x8bit.bitwarden.ui.platform.manager.review.AppReviewManager
 import com.x8bit.bitwarden.ui.platform.util.ScreenTags
+import com.x8bit.bitwarden.ui.vault.components.ClaveCreateChoice
 import com.x8bit.bitwarden.ui.vault.components.ClaveCreateItemSheet
 import com.x8bit.bitwarden.ui.vault.components.model.CreateVaultItemType
 import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryCustomIconRepository
@@ -115,6 +116,7 @@ private const val APP_REVIEW_DELAY = 3000L
 fun VaultScreen(
     viewModel: VaultViewModel = hiltViewModel(),
     onNavigateToVaultAddItemScreen: (route: VaultUnlockedGraph.VaultAddEditRoute) -> Unit,
+    onNavigateToGenerator: () -> Unit = {},
     onNavigateToVaultItemScreen: (route: VaultUnlockedGraph.VaultItemRoute) -> Unit,
     onNavigateToVaultEditItemScreen: (route: VaultUnlockedGraph.VaultAddEditRoute) -> Unit,
     onNavigateToVerificationCodeScreen: () -> Unit,
@@ -307,7 +309,11 @@ private fun VaultScreenScaffold(
         )
     }
 
-    VaultDialogs(dialogState = state.dialog, vaultHandlers = vaultHandlers)
+    VaultDialogs(
+        dialogState = state.dialog,
+        vaultHandlers = vaultHandlers,
+        onNavigateToGenerator = onNavigateToGenerator,
+    )
     ModalNavigationDrawer(
         drawerState = drawerState,
         // Clave: la cortina del cajon, negro al 60%, como la de su app (clave_scrim #99000000).
@@ -502,6 +508,7 @@ private fun VaultScreenScaffold(
 private fun VaultDialogs(
     dialogState: VaultState.DialogState?,
     vaultHandlers: VaultHandlers,
+    onNavigateToGenerator: () -> Unit,
 ) {
     when (dialogState) {
         is VaultState.DialogState.ArchiveRequiresPremium -> {
@@ -529,8 +536,16 @@ private fun VaultDialogs(
         )
 
         is VaultState.DialogState.SelectVaultAddItemType -> ClaveCreateItemSheet(
-            onOptionSelected = {
-                vaultHandlers.addItemClickAction(it)
+            onOptionSelected = { choice ->
+                when (choice) {
+                    is ClaveCreateChoice.Item -> vaultHandlers.addItemClickAction(choice.type)
+                    ClaveCreateChoice.GeneratorPassword,
+                    ClaveCreateChoice.GeneratorAlias,
+                    -> {
+                        vaultHandlers.dialogDismiss()
+                        onNavigateToGenerator()
+                    }
+                }
             },
             onDismissRequest = vaultHandlers.dialogDismiss,
             excludedOptions = dialogState.excludedOptions,

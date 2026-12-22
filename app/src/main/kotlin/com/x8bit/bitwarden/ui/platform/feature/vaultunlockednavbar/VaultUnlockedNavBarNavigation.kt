@@ -139,6 +139,9 @@ private fun VaultUnlockedNavBarNavigationControllers.vaultEntryProvider(
         onNavigateToVaultAddItemScreen = {
             vaultUnlockedNavigationController.navigateToVaultAddEdit(route = it)
         },
+        onNavigateToGenerator = {
+            root.navigateToTopLevelRoute(route = VaultUnlockedNavBarGraph.Generator)
+        },
         onNavigateToVaultItemScreen = {
             vaultUnlockedNavigationController.navigateToVaultItem(route = it)
         },

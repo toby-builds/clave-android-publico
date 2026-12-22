@@ -58,6 +58,7 @@ import com.x8bit.bitwarden.ui.platform.feature.search.model.SearchType
 import com.x8bit.bitwarden.ui.platform.feature.settings.accountsecurity.PinInputDialog
 import com.x8bit.bitwarden.ui.platform.feature.vaultunlocked.VaultUnlockedGraph
 import com.x8bit.bitwarden.ui.tools.feature.send.addedit.ModeType
+import com.x8bit.bitwarden.ui.vault.components.ClaveCreateChoice
 import com.x8bit.bitwarden.ui.vault.components.ClaveCreateItemSheet
 import com.x8bit.bitwarden.ui.vault.feature.itemlisting.handlers.VaultItemListingHandlers
 import com.x8bit.bitwarden.ui.vault.feature.itemlisting.handlers.VaultItemListingUserVerificationHandlers
@@ -76,6 +77,7 @@ fun VaultItemListingScreen(
     onNavigateToVaultEditItemScreen: (route: VaultUnlockedGraph.VaultAddEditRoute) -> Unit,
     onNavigateToVaultItemListing: (vaultItemListingType: VaultItemListingType) -> Unit,
     onNavigateToVaultAddItemScreen: (route: VaultUnlockedGraph.VaultAddEditRoute) -> Unit,
+    onNavigateToGenerator: () -> Unit = {},
     onNavigateToAddFolder: (selectedFolderId: String?) -> Unit,
     onNavigateToAddEditSendItem: (route: VaultUnlockedGraph.AddEditSendRoute) -> Unit,
     onNavigateToViewSendItem: (route: VaultUnlockedGraph.ViewSendRoute) -> Unit,
@@ -224,6 +226,7 @@ fun VaultItemListingScreen(
     VaultItemListingDialogs(
         dialogState = state.dialogState,
         vaultItemListingHandlers = vaultItemListingHandlers,
+        onNavigateToGenerator = onNavigateToGenerator,
     )
 
     BackHandler(onBack = vaultItemListingHandlers.backClick)
@@ -240,6 +243,7 @@ fun VaultItemListingScreen(
 private fun VaultItemListingDialogs(
     dialogState: VaultItemListingState.DialogState?,
     vaultItemListingHandlers: VaultItemListingHandlers,
+    onNavigateToGenerator: () -> Unit,
 ) {
     when (dialogState) {
         is VaultItemListingState.DialogState.Error -> BitwardenBasicDialog(
@@ -370,7 +374,19 @@ private fun VaultItemListingDialogs(
         is VaultItemListingState.DialogState.VaultItemTypeSelection -> {
             ClaveCreateItemSheet(
                 onDismissRequest = vaultItemListingHandlers.dismissDialogRequest,
-                onOptionSelected = vaultItemListingHandlers.vaultItemTypeSelected,
+                onOptionSelected = { choice ->
+                    when (choice) {
+                        is ClaveCreateChoice.Item ->
+                            vaultItemListingHandlers.vaultItemTypeSelected(choice.type)
+
+                        ClaveCreateChoice.GeneratorPassword,
+                        ClaveCreateChoice.GeneratorAlias,
+                        -> {
+                            vaultItemListingHandlers.dismissDialogRequest()
+                            onNavigateToGenerator()
+                        }
+                    }
+                },
                 excludedOptions = dialogState.excludedOptions,
             )
         }

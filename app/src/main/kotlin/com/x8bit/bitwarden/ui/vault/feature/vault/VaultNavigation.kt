@@ -15,6 +15,7 @@ import com.x8bit.bitwarden.ui.vault.model.VaultItemListingType
 @Suppress("LongParameterList")
 fun EntryProviderScope<VaultGraph>.vaultDestination(
     onNavigateToVaultAddItemScreen: (route: VaultUnlockedGraph.VaultAddEditRoute) -> Unit,
+    onNavigateToGenerator: () -> Unit,
     onNavigateToVerificationCodeScreen: () -> Unit,
     onNavigateToVaultItemScreen: (route: VaultUnlockedGraph.VaultItemRoute) -> Unit,
     onNavigateToVaultEditItemScreen: (route: VaultUnlockedGraph.VaultAddEditRoute) -> Unit,
@@ -33,6 +34,7 @@ fun EntryProviderScope<VaultGraph>.vaultDestination(
     rootPushEntry<VaultGraph.VaultRoute> {
         VaultScreen(
             onNavigateToVaultAddItemScreen = onNavigateToVaultAddItemScreen,
+            onNavigateToGenerator = onNavigateToGenerator,
             onNavigateToVaultItemScreen = onNavigateToVaultItemScreen,
             onNavigateToVaultEditItemScreen = onNavigateToVaultEditItemScreen,
             onNavigateToVaultItemListingScreen = onNavigateToVaultItemListingScreen,

@@ -17,6 +17,7 @@ import com.x8bit.bitwarden.ui.vault.feature.verificationcode.vaultVerificationCo
 fun EntryProviderScope<VaultGraph>.vaultDestinations(
     navigationController: NavigationController<VaultGraph>,
     onNavigateToVaultAddItemScreen: (route: VaultUnlockedGraph.VaultAddEditRoute) -> Unit,
+    onNavigateToGenerator: () -> Unit,
     onNavigateToVaultItemScreen: (route: VaultUnlockedGraph.VaultItemRoute) -> Unit,
     onNavigateToVaultEditItemScreen: (route: VaultUnlockedGraph.VaultAddEditRoute) -> Unit,
     onNavigateToSearchVault: (searchType: SearchType.Vault) -> Unit,
@@ -32,6 +33,7 @@ fun EntryProviderScope<VaultGraph>.vaultDestinations(
 ) {
     vaultDestination(
         onNavigateToVaultAddItemScreen = onNavigateToVaultAddItemScreen,
+        onNavigateToGenerator = onNavigateToGenerator,
         onNavigateToVaultItemScreen = onNavigateToVaultItemScreen,
         onNavigateToVaultEditItemScreen = onNavigateToVaultEditItemScreen,
         onNavigateToVaultItemListingScreen = {
@@ -55,6 +57,7 @@ fun EntryProviderScope<VaultGraph>.vaultDestinations(
         onNavigateBack = { navigationController.navigateBack() },
         onNavigateToVaultItemScreen = onNavigateToVaultItemScreen,
         onNavigateToVaultAddItemScreen = onNavigateToVaultAddItemScreen,
+        onNavigateToGenerator = onNavigateToGenerator,
         onNavigateToSearchVault = onNavigateToSearchVault,
         onNavigateToVaultEditItemScreen = onNavigateToVaultEditItemScreen,
         onNavigateToVaultItemListing = {
