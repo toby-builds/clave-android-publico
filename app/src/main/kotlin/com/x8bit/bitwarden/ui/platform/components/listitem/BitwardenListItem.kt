@@ -1,6 +1,8 @@
 package com.x8bit.bitwarden.ui.platform.components.listitem
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -78,15 +80,26 @@ fun BitwardenListItem(
                 paddingEnd = 4.dp, // DESVIACION: BitwardenListItem.kt:92 (espacio para boton overflow)
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp), // ItemRow.kt:78 (start = 14.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp), // Clave: VaultListActivity.kt:1084
     ) {
-        BitwardenIcon(
-            iconData = startIcon, // ItemRow.kt:75
-            tint = BitwardenTheme.colorScheme.icon.primary, // ItemRow.kt:68
+        // Clave: recuadro de 48 dp con el icono de 24 dp dentro (VaultListActivity.kt:1036 y 1070).
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .nullableTestTag(tag = startIconTestTag)
-                .size(size = 36.dp), // DESVIACION: BitwardenListItem.kt:102 (BoxedIcon/LoginIcon en Clave)
-        )
+                .size(size = 48.dp)
+                .background(
+                    color = BitwardenTheme.colorScheme.background.secondary,
+                    shape = BitwardenTheme.shapes.favicon,
+                ),
+        ) {
+            BitwardenIcon(
+                iconData = startIcon,
+                tint = BitwardenTheme.colorScheme.icon.primary,
+                modifier = Modifier
+                    .nullableTestTag(tag = startIconTestTag)
+                    .size(size = 24.dp),
+            )
+        }
 
         Column(
             modifier = Modifier
@@ -102,7 +115,7 @@ fun BitwardenListItem(
                 Text(
                     text = label,
                     style = BitwardenTheme.typography.bodyLarge.copy(
-                        fontSize = 15.sp, // DESVIACION: BitwardenListItem.kt:113 (ItemRow.kt:98 usa defaultNorm)
+                        fontSize = 16.sp, // Clave: VaultListActivity.kt:1101
                         fontWeight = FontWeight.SemiBold, // DESVIACION: BitwardenListItem.kt:114
                     ),
                     color = BitwardenTheme.colorScheme.text.primary, // ItemRow.kt:101
@@ -126,7 +139,7 @@ fun BitwardenListItem(
             secondSupportingLabel.orNullIfBlank()?.let { secondSupportLabel ->
                 Text(
                     text = secondSupportLabel,
-                    style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 13.sp), // ItemRow.kt:130 (defaultSmallWeak)
+                    style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp), // Clave: VaultListActivity.kt:1110
                     color = BitwardenTheme.colorScheme.text.secondary, // ItemRow.kt:130
                     maxLines = 1, // ItemRow.kt:132
                     overflow = TextOverflow.Ellipsis, // ItemRow.kt:131
@@ -137,7 +150,7 @@ fun BitwardenListItem(
             supportingLabel.orNullIfBlank()?.let { supportLabel ->
                 Text(
                     text = supportLabel,
-                    style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 13.sp), // ItemRow.kt:130 (defaultSmallWeak)
+                    style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp), // Clave: VaultListActivity.kt:1110
                     color = BitwardenTheme.colorScheme.text.secondary, // ItemRow.kt:130
                     maxLines = 1, // ItemRow.kt:132
                     overflow = TextOverflow.Ellipsis, // ItemRow.kt:131

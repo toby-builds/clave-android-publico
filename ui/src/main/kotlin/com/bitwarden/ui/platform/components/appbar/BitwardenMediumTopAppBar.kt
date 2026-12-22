@@ -64,7 +64,7 @@ fun BitwardenMediumTopAppBar(
             Text(
                 text = title,
                 style = BitwardenTheme.typography.headlineMedium.copy(
-                    fontSize = 20.sp, // DESVIACION: BitwardenMediumTopAppBar.kt:83
+                    fontSize = 28.sp, // Clave: activity_clave_ajustes.xml (titulo 28sp) // DESVIACION: BitwardenMediumTopAppBar.kt:83
                     fontWeight = FontWeight.Bold, // DESVIACION: BitwardenMediumTopAppBar.kt:84
                 ),
                 maxLines = 1,

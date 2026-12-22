@@ -57,8 +57,8 @@ fun BitwardenPushRow(
                 role = Role.Button,
                 paddingStart = leadingIcon?.let { 12.dp } ?: 16.dp,
                 paddingEnd = 20.dp,
-                paddingTop = 6.dp,
-                paddingBottom = 6.dp,
+                paddingTop = 20.dp, // Clave: ClaveAjustesActivity.kt:309 (40 px a 2x)
+                paddingBottom = 20.dp, // Clave: ClaveAjustesActivity.kt:309
             ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,

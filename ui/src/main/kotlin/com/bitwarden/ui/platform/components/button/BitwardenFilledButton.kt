@@ -3,6 +3,7 @@ package com.bitwarden.ui.platform.components.button
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
@@ -107,7 +108,9 @@ fun BitwardenFilledButton(
             .semantics(mergeDescendants = true) {
                 contentDescription = formattedContentDescription
             }
-            .cardStyle(cardStyle = cardStyle, padding = cardInsets),
+            .cardStyle(cardStyle = cardStyle, padding = cardInsets)
+            // Clave: boton de 48 dp de alto, como su "Abrir sitio web" (activity_vault_entry.xml).
+            .defaultMinSize(minHeight = 48.dp),
         onClick = throttledClick(onClick = onClick),
         enabled = isEnabled,
         contentPadding = PaddingValues(

@@ -65,7 +65,7 @@ fun BitwardenProtonFieldRow(
                     Modifier
                 },
             )
-            .padding(all = 16.dp), // PassItemDetailFieldRow.kt:81; PassDimens.kt:53
+            .padding(start = 16.dp, top = 14.dp, end = 12.dp, bottom = 14.dp), // Clave: VaultEntryActivity.kt:321
     ) {
         if (showLeadingIcon && leadingIconData != null) {
             BitwardenIcon(
@@ -80,7 +80,7 @@ fun BitwardenProtonFieldRow(
         ) {
             Text(
                 text = label,
-                fontSize = 14.sp, // SectionTitle.kt:39
+                fontSize = 13.sp, // Clave: VaultEntryActivity.kt:345
                 fontWeight = FontWeight.W400, // SectionTitle.kt:38
                 color = BitwardenTheme.colorScheme.text.secondary, // SectionTitle.kt:33, 40 (textWeak equivalente)
                 modifier = Modifier.padding(start = 8.dp), // PassItemDetailFieldRow.kt:99; PassDimens.kt:52
@@ -92,7 +92,7 @@ fun BitwardenProtonFieldRow(
                 SelectionContainer { // PassItemDetailFieldRow.kt:105-117
                     Text(
                         text = value,
-                        style = BitwardenTheme.typography.bodyLarge, // SectionSubtitle.kt:36, 42 (defaultNorm equivalente)
+                        style = BitwardenTheme.typography.bodyLarge.copy(fontSize = 17.sp), // Clave: VaultEntryActivity.kt:352
                         color = BitwardenTheme.colorScheme.text.primary, // SectionSubtitle.kt:43-47
                         maxLines = maxLines,
                         overflow = TextOverflow.Ellipsis,
@@ -104,7 +104,7 @@ fun BitwardenProtonFieldRow(
             } else {
                 Text(
                     text = value,
-                    style = BitwardenTheme.typography.bodyLarge, // SectionSubtitle.kt:36, 42; PassItemDetailFieldRow.kt:119-123
+                    style = BitwardenTheme.typography.bodyLarge.copy(fontSize = 17.sp), // Clave: VaultEntryActivity.kt:352
                     color = BitwardenTheme.colorScheme.text.primary, // SectionSubtitle.kt:43-47
                     maxLines = maxLines,
                     overflow = TextOverflow.Ellipsis,
