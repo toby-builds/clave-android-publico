@@ -86,6 +86,7 @@ class ImportLoginsViewModel @Inject constructor(
                                     args = arrayOf(result.itemCount),
                                 ),
                         ),
+                        relay = SnackbarRelay.LOGINS_IMPORTED,
                     )
                 }
 
@@ -94,6 +95,7 @@ class ImportLoginsViewModel @Inject constructor(
                         data = BitwardenSnackbarData(
                             message = BitwardenString.no_items_imported.asText(),
                         ),
+                        relay = SnackbarRelay.LOGINS_IMPORTED,
                     )
                 }
 
@@ -102,6 +104,7 @@ class ImportLoginsViewModel @Inject constructor(
                         data = BitwardenSnackbarData(
                             message = BitwardenString.unable_to_import_your_items.asText(),
                         ),
+                        relay = SnackbarRelay.LOGINS_IMPORTED,
                     )
                 }
             }

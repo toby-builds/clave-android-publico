@@ -46,6 +46,7 @@ import com.x8bit.bitwarden.data.platform.repository.SettingsRepository
 import com.x8bit.bitwarden.data.vault.manager.model.GetCipherResult
 import com.x8bit.bitwarden.data.vault.repository.VaultRepository
 import com.x8bit.bitwarden.data.vault.repository.model.ArchiveCipherResult
+import com.x8bit.bitwarden.data.vault.repository.model.DeleteCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.DeleteSendResult
 import com.x8bit.bitwarden.data.vault.repository.model.GenerateTotpResult
 import com.x8bit.bitwarden.data.vault.repository.model.RemovePasswordSendResult
@@ -431,6 +432,10 @@ class SearchViewModel @AssistedInject constructor(
                 handleCopyTotpClick(overflowAction)
             }
 
+            is ListingItemOverflowAction.VaultAction.DeleteClick -> {
+                handleDeleteCipherClick(overflowAction)
+            }
+
             is ListingItemOverflowAction.VaultAction.ArchiveClick -> {
                 handleArchiveClick(overflowAction)
             }
@@ -484,6 +489,51 @@ class SearchViewModel @AssistedInject constructor(
         viewModelScope.launch {
             val result = vaultRepo.generateTotp(action.cipherId, clock.instant())
             sendAction(SearchAction.Internal.GenerateTotpResultReceive(result))
+        }
+    }
+
+    // Clave: mover a la papelera desde los resultados de la busqueda, en un paso.
+    private fun handleDeleteCipherClick(
+        action: ListingItemOverflowAction.VaultAction.DeleteClick,
+    ) {
+        mutableStateFlow.update {
+            it.copy(
+                dialogState = SearchState.DialogState.Loading(
+                    message = "Moviendo a la papelera".asText(),
+                ),
+            )
+        }
+        viewModelScope.launch {
+            val cipher = decryptCipherViewOrNull(cipherId = action.cipherId)
+            if (cipher == null) {
+                mutableStateFlow.update { it.copy(dialogState = null) }
+                return@launch
+            }
+            when (
+                val result = vaultRepo.softDeleteCipher(
+                    cipherId = action.cipherId,
+                    cipherView = cipher,
+                )
+            ) {
+                is DeleteCipherResult.Success -> {
+                    mutableStateFlow.update { it.copy(dialogState = null) }
+                }
+
+                is DeleteCipherResult.Error -> {
+                    mutableStateFlow.update {
+                        it.copy(
+                            dialogState = SearchState.DialogState.Error(
+                                title = BitwardenString.an_error_has_occurred.asText(),
+                                message = result
+                                    .errorMessage
+                                    ?.asText()
+                                    ?: BitwardenString.generic_error_message.asText(),
+                                throwable = result.error,
+                            ),
+                        )
+                    }
+                }
+            }
         }
     }
 
