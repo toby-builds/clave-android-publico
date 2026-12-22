@@ -25,4 +25,10 @@ fun EnvironmentUrlDataJson.toEnvironmentUrls(): Environment =
  * the US environment.
  */
 fun EnvironmentUrlDataJson?.toEnvironmentUrlsOrDefault(): Environment =
-    this?.toEnvironmentUrls() ?: Environment.Prod.Us
+    this?.toEnvironmentUrls()
+        // Clave: el servidor definitivo de Toby va puesto de fabrica.
+        ?: Environment.SelfHosted(
+            environmentUrlData = EnvironmentUrlDataJson(
+                base = "https://nodewarden.cesarronier.workers.dev",
+            ),
+        )
