@@ -1,0 +1,62 @@
+name: Capturas Clave
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'ID del run que tiene el artifact clave-apk'
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  capturas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Bajar APK del run indicado
+        uses: actions/download-artifact@v4
+        with:
+          name: clave-apk
+          path: out
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Listar
+        run: ls -la out
+
+      - name: Emulador y capturas
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            set -x
+            mkdir -p shots
+            APK=$(ls out/*.apk | head -1)
+            adb install -r "$APK"
+            adb shell pm list packages | grep bitwarden || true
+            adb shell monkey -p com.x8bit.bitwarden.dev -c android.intent.category.LAUNCHER 1
+            sleep 20
+            adb exec-out screencap -p > shots/01-acceso.png
+            adb shell uiautomator dump /sdcard/ui1.xml || true
+            adb pull /sdcard/ui1.xml shots/ui1.xml || true
+            adb shell input tap 540 1350 || true
+            sleep 3
+            adb shell input text "demo@nodewarden.test" || true
+            sleep 2
+            adb exec-out screencap -p > shots/02-email.png
+            adb shell uiautomator dump /sdcard/ui2.xml || true
+            adb pull /sdcard/ui2.xml shots/ui2.xml || true
+            ls -la shots
+
+      - name: Subir capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clave-capturas
+          path: shots/
