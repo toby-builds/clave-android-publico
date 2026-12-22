@@ -6,10 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -67,30 +64,13 @@ fun RowScope.BitwardenNavigationBarItem(
                 },
             ) {
                 if (isCenterAction) {
-                    // Clave: el del centro, en un circulo violeta de 40 dp con el "+" blanco.
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(size = 40.dp)
-                            .background(
-                                color = if (
-                                    BitwardenTheme.colorScheme.background.primary.luminance() <
-                                    0.5f
-                                ) {
-                                    Color(color = 0xFF9292F9)
-                                } else {
-                                    Color(color = 0xFF6243E6)
-                                },
-                                shape = CircleShape,
-                            ),
-                    ) {
-                        Icon(
-                            painter = rememberVectorPainter(id = iconRes),
-                            contentDescription = stringResource(id = labelRes),
-                            tint = Color.White,
-                            modifier = Modifier.size(size = 20.dp),
-                        )
-                    }
+                    // Clave: el "+" del centro suelto, sin forma detras, de 36 dp, como Proton Pass.
+                    Icon(
+                        painter = rememberVectorPainter(id = iconRes),
+                        contentDescription = stringResource(id = labelRes),
+                        tint = LocalContentColor.current,
+                        modifier = Modifier.size(size = 36.dp),
+                    )
                 } else {
                     Icon(
                         painter = rememberVectorPainter(id = iconRes),
