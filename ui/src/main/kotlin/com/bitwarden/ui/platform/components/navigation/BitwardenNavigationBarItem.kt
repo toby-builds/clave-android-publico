@@ -64,12 +64,32 @@ fun RowScope.BitwardenNavigationBarItem(
                     )
                 },
             ) {
-                Icon(
-                    painter = rememberVectorPainter(id = iconRes),
-                    contentDescription = stringResource(id = labelRes),
-                    // Clave: icono de 28 dp, medido de su activity_vault_list.xml.
-                    modifier = Modifier.size(size = 28.dp),
-                )
+                if (isCenterAction) {
+                    // Clave: el del centro, en un circulo violeta de 40 dp con el "+" blanco.
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(size = 40.dp)
+                            .background(
+                                color = BitwardenTheme.colorScheme.text.interaction,
+                                shape = CircleShape,
+                            ),
+                    ) {
+                        Icon(
+                            painter = rememberVectorPainter(id = iconRes),
+                            contentDescription = stringResource(id = labelRes),
+                            tint = Color.White,
+                            modifier = Modifier.size(size = 20.dp),
+                        )
+                    }
+                } else {
+                    Icon(
+                        painter = rememberVectorPainter(id = iconRes),
+                        contentDescription = stringResource(id = labelRes),
+                        // Clave: icono de 24 dp, el tamano de Proton Pass.
+                        modifier = Modifier.size(size = 24.dp),
+                    )
+                }
             }
         },
         label = null,
