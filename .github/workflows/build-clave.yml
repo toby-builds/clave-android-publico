@@ -45,7 +45,7 @@ jobs:
           CLAVE_VERSION_NAME: 2026.11.0
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:assembleStandardRelease --stacktrace --no-daemon
+          ./gradlew :app:assembleFdroidRelease --stacktrace --no-daemon
 
       - name: Collect APK
         run: |
