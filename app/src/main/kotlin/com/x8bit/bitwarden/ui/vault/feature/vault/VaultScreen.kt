@@ -58,7 +58,6 @@ import com.bitwarden.ui.platform.components.appbar.NavigationIcon
 import com.bitwarden.ui.platform.components.appbar.action.BitwardenOverflowActionItem
 import com.bitwarden.ui.platform.components.appbar.model.OverflowMenuItemData
 import com.bitwarden.ui.platform.components.appbar.model.TopAppBarDividerStyle
-import com.bitwarden.ui.platform.components.button.BitwardenTextButton
 import com.bitwarden.ui.platform.components.button.model.BitwardenButtonData
 import com.bitwarden.ui.platform.components.card.actionCardExitAnimation
 import com.bitwarden.ui.platform.components.content.BitwardenErrorContent
@@ -367,14 +366,7 @@ private fun VaultScreenScaffold(
                         ?.let { TopAppBarDividerStyle.STATIC } // HomeContent.kt:238-240
                         ?: TopAppBarDividerStyle.ON_SCROLL, // HomeContent.kt:240
                     actions = {
-                        BitwardenTextButton( // DESVIACION: accion "Crear" de Clave (VaultScreen.kt:243-250)
-                            label = "Crear",
-                            onClick = {
-                                vaultHandlers.addItemClickAction(CreateVaultItemType.LOGIN)
-                            },
-                            contentColor = BitwardenTheme.colorScheme.text.interaction, // DESVIACION: token de Clave
-                            modifier = Modifier.testTag(tag = "ClaveCreateButton"),
-                        )
+                        // Clave: se quito el boton "Crear" de la barra; para crear esta el "+" de abajo.
                         BitwardenOverflowActionItem( // HomeContent.kt:564-569 (ThreeDotsMenuButton adaptado a Clave)
                             menuItemDataList = persistentListOf(
                                 OverflowMenuItemData(
