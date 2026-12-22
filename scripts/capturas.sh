@@ -75,6 +75,16 @@ adb shell input tap 72 1576 || true
 sleep 8
 adb exec-out screencap -p > shots/04-lista.png
 
+# El cajon lateral con las bovedas.
+python3 scripts/ui_tap.py text "Bóvedas" || python3 scripts/ui_tap.py xy "56,132" || true
+sleep 8
+adb exec-out screencap -p > shots/04b-cajon.png
+adb shell uiautomator dump /sdcard/cajon.xml || true
+adb shell cat /sdcard/cajon.xml > shots/cajon-ui.xml || true
+adb shell input keyevent 4 || true
+sleep 4
+adb exec-out screencap -p > shots/04c-lista-tras-cajon.png
+
 # Si el servidor dijo que no, se reintenta una vez desde cero.
 if python3 scripts/ui_tap.py text "Okay" ; then
   sleep 2
