@@ -98,7 +98,10 @@ fun RootNavScreen(
 @Suppress("CyclomaticComplexMethod", "LongMethod")
 @VisibleForTesting
 internal fun RootNavState.toRoute(): RootNavGraph = when (this) {
-    RootNavState.Auth -> RootNavGraph.AuthRoute(backStack = listOf(AuthGraph.LandingRoute))
+    // Clave: un solo formulario de entrada (usuario, contrasena y servidor) en la pantalla de login.
+    RootNavState.Auth -> RootNavGraph.AuthRoute(
+        backStack = listOf(AuthGraph.LoginRoute(emailAddress = "")),
+    )
     RootNavState.AuthWithWelcome -> {
         // Clave: la app abre directo en la pantalla de acceso, sin el paseo de bienvenida.
         RootNavGraph.AuthRoute(backStack = listOf(AuthGraph.LandingRoute))

@@ -20,6 +20,7 @@ fun NavigationController<AuthGraph>.navigateToLogin(
  */
 fun EntryProviderScope<AuthGraph>.loginDestination(
     onNavigateBack: () -> Unit,
+    onNavigateToEnvironment: () -> Unit,
     onNavigateToMasterPasswordHint: (emailAddress: String) -> Unit,
     onNavigateToEnterpriseSignOn: (emailAddress: String) -> Unit,
     onNavigateToLoginWithDevice: (emailAddress: String) -> Unit,
@@ -35,6 +36,7 @@ fun EntryProviderScope<AuthGraph>.loginDestination(
                 creationCallback = { factory -> factory.create(route = route) },
             ),
             onNavigateBack = onNavigateBack,
+            onNavigateToEnvironment = onNavigateToEnvironment,
             onNavigateToMasterPasswordHint = onNavigateToMasterPasswordHint,
             onNavigateToEnterpriseSignOn = onNavigateToEnterpriseSignOn,
             onNavigateToLoginWithDevice = onNavigateToLoginWithDevice,

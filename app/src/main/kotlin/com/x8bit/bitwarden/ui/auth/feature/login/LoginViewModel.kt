@@ -93,6 +93,8 @@ class LoginViewModel @AssistedInject constructor(
             LoginAction.MasterPasswordHintClick -> handleMasterPasswordHintClicked()
             LoginAction.NotYouButtonClick -> handleNotYouButtonClicked()
             LoginAction.SingleSignOnClick -> handleSingleSignOnClicked()
+            is LoginAction.EmailInputChanged -> handleEmailInputChanged(action)
+            LoginAction.ServerButtonClick -> sendEvent(LoginEvent.NavigateToEnvironment)
             is LoginAction.PasswordInputChanged -> handlePasswordInputChanged(action)
             is LoginAction.ErrorDialogDismiss -> handleErrorDialogDismiss()
 
@@ -284,11 +286,20 @@ class LoginViewModel @AssistedInject constructor(
         sendEvent(LoginEvent.NavigateToEnterpriseSignOn(email))
     }
 
+    private fun handleEmailInputChanged(action: LoginAction.EmailInputChanged) {
+        mutableStateFlow.update {
+            it.copy(
+                emailAddress = action.input,
+                isLoginButtonEnabled = action.input.isNotBlank() && it.passwordInput.isNotBlank(),
+            )
+        }
+    }
+
     private fun handlePasswordInputChanged(action: LoginAction.PasswordInputChanged) {
         mutableStateFlow.update {
             it.copy(
                 passwordInput = action.input,
-                isLoginButtonEnabled = action.input.isNotBlank(),
+                isLoginButtonEnabled = action.input.isNotBlank() && it.emailAddress.isNotBlank(),
             )
         }
     }
@@ -340,6 +351,11 @@ sealed class LoginEvent {
      * Navigates back to the previous screen.
      */
     data object NavigateBack : LoginEvent()
+
+    /**
+     * Opens the server (environment) configuration screen.
+     */
+    data object NavigateToEnvironment : LoginEvent()
 
     /**
      * Navigate to the master password hit screen.
@@ -408,6 +424,18 @@ sealed class LoginAction {
      * Indicates that the top-bar close button was clicked.
      */
     data object CloseButtonClick : LoginAction()
+
+    /**
+     * Indicates that the email address input has changed.
+     */
+    data class EmailInputChanged(
+        val input: String,
+    ) : LoginAction()
+
+    /**
+     * Indicates that the server (environment) row was clicked.
+     */
+    data object ServerButtonClick : LoginAction()
 
     /**
      * Indicates that the Login button has been clicked.

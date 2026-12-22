@@ -23,6 +23,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -39,6 +40,7 @@ import com.bitwarden.ui.platform.components.button.BitwardenOutlinedButton
 import com.bitwarden.ui.platform.components.dialog.BitwardenBasicDialog
 import com.bitwarden.ui.platform.components.dialog.BitwardenLoadingDialog
 import com.bitwarden.ui.platform.components.field.BitwardenPasswordField
+import com.bitwarden.ui.platform.components.field.BitwardenTextField
 import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.components.scaffold.BitwardenScaffold
 import com.bitwarden.ui.platform.components.text.BitwardenClickableText
@@ -57,6 +59,7 @@ import kotlinx.collections.immutable.persistentListOf
 @Suppress("LongMethod")
 fun LoginScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToEnvironment: () -> Unit,
     onNavigateToMasterPasswordHint: (String) -> Unit,
     onNavigateToEnterpriseSignOn: (String) -> Unit,
     onNavigateToLoginWithDevice: (emailAddress: String) -> Unit,
@@ -68,6 +71,7 @@ fun LoginScreen(
     EventsEffect(viewModel = viewModel) { event ->
         when (event) {
             LoginEvent.NavigateBack -> onNavigateBack()
+            LoginEvent.NavigateToEnvironment -> onNavigateToEnvironment()
             is LoginEvent.NavigateToMasterPasswordHint -> {
                 onNavigateToMasterPasswordHint(event.emailAddress)
             }
@@ -149,6 +153,10 @@ fun LoginScreen(
     ) {
         LoginScreenContent(
             state = state,
+            onEmailInputChange = {
+                viewModel.trySendAction(LoginAction.EmailInputChanged(it))
+            },
+            onServerClick = { viewModel.trySendAction(LoginAction.ServerButtonClick) },
             onPasswordInputChanged = {
                 viewModel.trySendAction(LoginAction.PasswordInputChanged(it))
             },
@@ -194,6 +202,8 @@ private fun LoginDialogs(
 @Composable
 private fun LoginScreenContent(
     state: LoginState,
+    onEmailInputChange: (String) -> Unit,
+    onServerClick: () -> Unit,
     onPasswordInputChanged: (String) -> Unit,
     onMasterPasswordClick: () -> Unit,
     onLoginButtonClick: () -> Unit,
@@ -207,6 +217,32 @@ private fun LoginScreenContent(
             .verticalScroll(rememberScrollState()),
     ) {
         Spacer(modifier = Modifier.height(height = 12.dp))
+        BitwardenTextField(
+            modifier = Modifier
+                .standardHorizontalMargin()
+                .fillMaxWidth(),
+            value = state.emailAddress,
+            onValueChange = onEmailInputChange,
+            label = stringResource(id = BitwardenString.email_address),
+            keyboardType = KeyboardType.Email,
+            textFieldTestTag = "EmailAddressEntry",
+            cardStyle = CardStyle.Full,
+        )
+
+        Spacer(modifier = Modifier.height(height = 8.dp))
+
+        BitwardenClickableText(
+            label = stringResource(id = BitwardenString.server) + ": " + state.environmentLabel,
+            onClick = onServerClick,
+            style = BitwardenTheme.typography.labelMedium,
+            innerPadding = PaddingValues(vertical = 8.dp, horizontal = 16.dp),
+            modifier = Modifier
+                .standardHorizontalMargin()
+                .align(alignment = Alignment.CenterHorizontally)
+                .testTag("ServerLabel"),
+        )
+
+        Spacer(modifier = Modifier.height(height = 8.dp))
         BitwardenPasswordField(
             autoFocus = true,
             value = state.passwordInput,
@@ -263,31 +299,6 @@ private fun LoginScreenContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text(
-            text = stringResource(
-                id = BitwardenString.logging_in_as_x_on_y,
-                state.emailAddress,
-                state.environmentLabel,
-            ),
-            textAlign = TextAlign.Center,
-            style = BitwardenTheme.typography.bodySmall,
-            color = BitwardenTheme.colorScheme.text.secondary,
-            modifier = Modifier
-                .testTag("LoggingInAsLabel")
-                .standardHorizontalMargin()
-                .fillMaxWidth(),
-        )
-
-        BitwardenClickableText(
-            label = stringResource(id = BitwardenString.not_you),
-            onClick = onNotYouButtonClick,
-            style = BitwardenTheme.typography.labelMedium,
-            innerPadding = PaddingValues(vertical = 8.dp, horizontal = 16.dp),
-            modifier = Modifier
-                .standardHorizontalMargin()
-                .align(alignment = Alignment.CenterHorizontally)
-                .testTag("NotYouLabel"),
-        )
         Spacer(modifier = Modifier.height(height = 16.dp))
         Spacer(modifier = Modifier.navigationBarsPadding())
     }

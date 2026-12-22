@@ -69,8 +69,15 @@ configure<ApplicationExtension> {
         targetSdk {
             version = release(libs.versions.targetSdk.get().toInt())
         }
-        versionCode = libs.versions.appVersionCode.get().toInt()
-        versionName = libs.versions.appVersionName.get()
+        // Clave: versionCode sube en cada compilacion (lo mira Toby).
+        versionCode = (System.getenv("CLAVE_VERSION_CODE")
+            ?: libs.versions.appVersionCode.get()).toInt()
+        versionName = System.getenv("CLAVE_VERSION_NAME") ?: libs.versions.appVersionName.get()
+
+        // Clave: solo arm64 (su Tecno), para que el APK no pese 278 MB.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Each instrumented test starts from a freshly cleared app (requires the orchestrator).
@@ -94,6 +101,17 @@ configure<ApplicationExtension> {
     }
 
     signingConfigs {
+        create("clave") {
+            // Clave: firma permanente de esta app, inyectada desde los secretos del repo.
+            val storePath = System.getenv("CLAVE_KEYSTORE_PATH")
+            if (!storePath.isNullOrBlank()) {
+                storeFile = file(storePath)
+                storePassword = System.getenv("CLAVE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CLAVE_KEY_ALIAS") ?: "clave"
+                keyPassword = System.getenv("CLAVE_KEY_PASSWORD")
+                    ?: System.getenv("CLAVE_KEYSTORE_PASSWORD")
+            }
+        }
         getByName("debug") {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
@@ -129,6 +147,9 @@ configure<ApplicationExtension> {
             buildConfigField(type = "boolean", name = "HAS_LOGS_ENABLED", value = "false")
         }
         release {
+            signingConfigs.findByName("clave")
+                ?.takeIf { it.storeFile != null }
+                ?.let { signingConfig = it }
             isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true

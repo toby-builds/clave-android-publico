@@ -29,12 +29,23 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37" "build-tools;37.0.0" > /dev/null 2>&1 || echo "aviso: no se pudo instalar platform 37 a mano, se deja que Gradle lo intente"
 
-      - name: Build debug APK
+      - name: Firma (keystore del repo)
+        run: |
+          echo "${{ secrets.CLAVE_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/clave-release.jks"
+          ls -la "$RUNNER_TEMP/clave-release.jks"
+
+      - name: Build release APK
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLAVE_KEYSTORE_PATH: ${{ runner.temp }}/clave-release.jks
+          CLAVE_KEYSTORE_PASSWORD: ${{ secrets.CLAVE_KEYSTORE_PASSWORD }}
+          CLAVE_KEY_ALIAS: ${{ secrets.CLAVE_KEY_ALIAS }}
+          CLAVE_KEY_PASSWORD: ${{ secrets.CLAVE_KEY_PASSWORD }}
+          CLAVE_VERSION_CODE: ${{ github.run_number }}
+          CLAVE_VERSION_NAME: 2026.11.0
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:assembleStandardDebug --stacktrace --no-daemon
+          ./gradlew :app:assembleStandardRelease --stacktrace --no-daemon
 
       - name: Collect APK
         run: |

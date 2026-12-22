@@ -123,6 +123,7 @@ private fun EntryProviderScope<AuthGraph>.authDestinations(
     )
     loginDestination(
         onNavigateBack = { navigationController.navigateBack() },
+        onNavigateToEnvironment = { navigationController.navigateToEnvironment() },
         onNavigateToMasterPasswordHint = { emailAddress ->
             navigationController.navigateToMasterPasswordHint(emailAddress = emailAddress)
         },
