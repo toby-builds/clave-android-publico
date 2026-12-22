@@ -59,6 +59,7 @@ import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultSshKeyItemTypeHan
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.rememberVaultPassportItemTypeHandlers
 import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryCustomIconRepository
 import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryIconPickerSheet
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryIconSelection
 import com.x8bit.bitwarden.ui.vault.model.VaultAddEditType
 
 /**
@@ -165,9 +166,15 @@ fun VaultItemScreen(
         },
     )
 
-    val selections by (iconRepository?.selections?.collectAsState() ?: remember { mutableStateOf(emptyMap()) })
-    val activeCipherId = (state.viewState as? VaultItemState.ViewState.Content)?.common?.id
-    val customOverride = activeCipherId?.let { selections[it] }
+    val emptySelections by remember {
+        mutableStateOf(emptyMap<String, EntryIconSelection>())
+    }
+    val selections by (iconRepository?.selections?.collectAsState() ?: remember { mutableStateOf(emptySelections) })
+    val activeCipherId: String? = (state.viewState as? VaultItemState.ViewState.Content)
+        ?.common
+        ?.currentCipher
+        ?.id
+    val customOverride: EntryIconSelection? = activeCipherId?.let { selections[it] }
     var isIconPickerOpen by remember { mutableStateOf(false) }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
@@ -331,20 +338,24 @@ fun VaultItemScreen(
         )
     }
 
-    if (isIconPickerOpen && iconRepository != null && activeCipherId != null) {
+    val cipherId: String? = activeCipherId
+    if (isIconPickerOpen && iconRepository != null && cipherId != null) {
         EntryIconPickerSheet(
             hasCustomOrOverrideIcon = customOverride != null,
             onDismiss = { isIconPickerOpen = false },
             onGalleryImageSelected = { uri ->
-                iconRepository.setFromGallery(activeCipherId, uri)
+                val uriString: String = uri.toString()
+                iconRepository.setFromGallery(cipherId, uriString.toUri())
                 isIconPickerOpen = false
             },
             onBuiltInIconSelected = { option ->
-                iconRepository.setBuiltIn(activeCipherId, option.key)
+                val key: String = option.key
+                iconRepository.setBuiltIn(cipherId, key)
                 isIconPickerOpen = false
             },
             onClearIcon = {
-                iconRepository.clearForCipher(activeCipherId)
+                val targetId: String = cipherId
+                iconRepository.clearForCipher(targetId)
                 isIconPickerOpen = false
             },
         )
