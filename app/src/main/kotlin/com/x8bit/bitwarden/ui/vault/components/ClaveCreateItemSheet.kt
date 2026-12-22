@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,6 +28,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bitwarden.ui.platform.components.bottomsheet.BitwardenModalBottomSheet
 import com.bitwarden.ui.platform.components.util.rememberVectorPainter
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
@@ -162,15 +165,27 @@ fun ClaveCreateItemSheet(
     ),
 ) {
     var showMore by rememberSaveable { mutableStateOf(value = false) }
+    var showAlias by rememberSaveable { mutableStateOf(value = false) }
+    val aliasViewModel: ClaveAliasViewModel = hiltViewModel()
+    val aliasState by aliasViewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(key1 = Unit) { aliasViewModel.refreshCounter() }
+    LaunchedEffect(key1 = showAlias) {
+        if (showAlias) aliasViewModel.loadOptions()
+    }
     val options: List<ClaveCreateOption> = (
         if (showMore) CLAVE_MORE_OPTIONS else CLAVE_MAIN_OPTIONS
         ).filterNot { option ->
         val item = option.choice as? ClaveCreateChoice.Item
         item != null && excludedOptions.contains(item.type)
     }
+    val aliasCopier: (String) -> Unit = rememberAliasCopier()
 
     BitwardenModalBottomSheet(
-        sheetTitle = if (showMore) "Más" else "Nuevo elemento",
+        sheetTitle = when {
+            showAlias -> "Alias"
+            showMore -> "Más"
+            else -> "Nuevo elemento"
+        },
         onDismiss = onDismissRequest,
     ) { animatedOnDismiss ->
         Column(
@@ -179,12 +194,37 @@ fun ClaveCreateItemSheet(
                 .verticalScroll(state = rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         ) {
+            if (showAlias) {
+                ClaveAliasPanel(
+                    state = aliasState,
+                    onBack = {
+                        aliasViewModel.clearCreatedAlias()
+                        showAlias = false
+                    },
+                    onApiCodeChange = aliasViewModel::updateApiCodeField,
+                    onSaveApiCode = aliasViewModel::saveApiCode,
+                    onPrefixChange = aliasViewModel::updatePrefix,
+                    onSuffixSelected = aliasViewModel::selectSuffix,
+                    onCreateAlias = aliasViewModel::createAlias,
+                    onCopyAlias = aliasCopier,
+                )
+                return@Column
+            }
             options.forEach { option ->
                 ClaveCreateOptionRow(
                     option = option,
+                    title = if (option.choice == ClaveCreateChoice.GeneratorAlias) {
+                        aliasState.counter?.let { "Alias ($it)" } ?: option.title
+                    } else {
+                        option.title
+                    },
                     onClick = {
-                        animatedOnDismiss()
-                        onOptionSelected(option.choice)
+                        if (option.choice == ClaveCreateChoice.GeneratorAlias) {
+                            showAlias = true
+                        } else {
+                            animatedOnDismiss()
+                            onOptionSelected(option.choice)
+                        }
                     },
                 )
             }
@@ -206,6 +246,7 @@ fun ClaveCreateItemSheet(
 @Composable
 private fun ClaveCreateOptionRow(
     option: ClaveCreateOption,
+    title: String,
     onClick: () -> Unit,
 ) {
     Row(
@@ -214,7 +255,7 @@ private fun ClaveCreateOptionRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp)
-            .testTag(tag = "ClaveCreateOption_${option.title}"),
+            .testTag(tag = "ClaveCreateOption_$title"),
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -235,7 +276,7 @@ private fun ClaveCreateOptionRow(
         Spacer(modifier = Modifier.width(width = 16.dp))
         Column(modifier = Modifier.weight(weight = 1f)) {
             Text(
-                text = option.title,
+                text = title,
                 style = BitwardenTheme.typography.bodyLarge.copy(
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Normal,
