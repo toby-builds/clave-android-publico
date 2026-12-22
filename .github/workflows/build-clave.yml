@@ -24,12 +24,12 @@ jobs:
           java-version: '21'
 
       - name: Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Platform 37 (best effort)
         run: |
-          sdkmanager --install "platforms;android-37" "build-tools;37.0.0" > /dev/null 2>&1 || true
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls "$ANDROID_HOME/platforms" 2>/dev/null || true
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37" "build-tools;37.0.0" > /dev/null 2>&1 || echo "aviso: no se pudo instalar platform 37 a mano, se deja que Gradle lo intente"
 
       - name: Build debug APK
         env:
