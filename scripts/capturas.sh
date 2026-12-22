@@ -95,4 +95,17 @@ sleep 20
 adb exec-out screencap -p > shots/05-ficha.png
 sleep 6
 adb exec-out screencap -p > shots/06-ficha.png
+
+# El icono de la ficha: probar por testTag y, si no aparece, por coordenadas del header
+# (margen 16 dp + centro de los 60 dp del icono, debajo de la barra de arriba).
+adb shell uiautomator dump /sdcard/ficha.xml || true
+adb shell cat /sdcard/ficha.xml > shots/ficha-ui.xml || true
+python3 scripts/ui_tap.py resid "LoginItemNameIcon" \
+  || python3 scripts/ui_tap.py xy "92,236" || true
+sleep 8
+adb exec-out screencap -p > shots/07-selector.png
+adb shell uiautomator dump /sdcard/sheet.xml || true
+adb shell cat /sdcard/sheet.xml > shots/selector-ui.xml || true
+sleep 4
+adb exec-out screencap -p > shots/08-selector.png
 ls -la shots

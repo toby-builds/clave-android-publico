@@ -38,10 +38,20 @@ def main():
         idx = int(value) if value else 0
         if len(edits) > idx:
             target = edits[idx]
+    elif mode == "resid":
+        for n in nodes:
+            if value.lower() in (n.get("resource-id") or "").lower():
+                target = n
+                break
     elif mode == "edittext_last":
         edits = [n for n in nodes if n.get("class", "").endswith("EditText")]
         if edits:
             target = edits[-1]
+    if mode == "xy":
+        x, y = (int(v) for v in value.split(","))
+        subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], check=False)
+        print("TOCADO xy", x, y)
+        return
     if target is None:
         print("NO_ENCONTRADO", mode, value)
         sys.exit(2)
