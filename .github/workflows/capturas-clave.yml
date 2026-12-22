@@ -39,7 +39,7 @@ jobs:
           emulator-boot-timeout: 1800
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off
           script: |
-            adb install -r $(ls out/*.apk | head -1) && sleep 3 && adb shell pm list packages | grep bitwarden && adb shell monkey -p com.x8bit.bitwarden -c android.intent.category.LAUNCHER 1 || adb shell monkey -p com.x8bit.bitwarden.dev -c android.intent.category.LAUNCHER 1 ; sleep 25 ; adb exec-out screencap -p > shots/01-acceso.png ; adb shell uiautomator dump /sdcard/ui1.xml ; adb pull /sdcard/ui1.xml shots/ui1.xml ; ls -la shots
+            mkdir -p shots && adb install -r $(ls out/*.apk | head -1) && sleep 3 && adb shell pm list packages | grep bitwarden && adb shell monkey -p com.x8bit.bitwarden -c android.intent.category.LAUNCHER 1 || adb shell monkey -p com.x8bit.bitwarden.dev -c android.intent.category.LAUNCHER 1 ; sleep 25 ; adb exec-out screencap -p > shots/01-acceso.png ; adb shell uiautomator dump /sdcard/ui1.xml ; adb pull /sdcard/ui1.xml shots/ui1.xml ; ls -la shots
 
       - name: Subir capturas
         if: always()
