@@ -53,7 +53,7 @@ class SimpleLoginClient @Inject constructor(
      */
     suspend fun getUserInfo(apiCode: String): Result<SimpleLoginUserInfo> = runCatching {
         json.decodeFromString(
-            deserialize = SimpleLoginUserInfo.serializer(),
+            deserializer = SimpleLoginUserInfo.serializer(),
             string = get(path = "/api/user_info", apiCode = apiCode),
         )
     }
@@ -64,11 +64,11 @@ class SimpleLoginClient @Inject constructor(
     suspend fun getAliasCounter(): Result<String> = runCatching {
         val code = requireApiCode()
         val stats = json.decodeFromString(
-            deserialize = SimpleLoginStats.serializer(),
+            deserializer = SimpleLoginStats.serializer(),
             string = get(path = "/api/stats", apiCode = code),
         )
         val user = json.decodeFromString(
-            deserialize = SimpleLoginUserInfo.serializer(),
+            deserializer = SimpleLoginUserInfo.serializer(),
             string = get(path = "/api/user_info", apiCode = code),
         )
         val limit = user.maxAliasFreePlan
@@ -80,7 +80,7 @@ class SimpleLoginClient @Inject constructor(
      */
     suspend fun getAliasOptions(): Result<SimpleLoginAliasOptions> = runCatching {
         json.decodeFromString(
-            deserialize = SimpleLoginAliasOptions.serializer(),
+            deserializer = SimpleLoginAliasOptions.serializer(),
             string = get(path = "/api/v5/alias/options", apiCode = requireApiCode()),
         )
     }
@@ -91,7 +91,7 @@ class SimpleLoginClient @Inject constructor(
     suspend fun createAlias(prefix: String, signedSuffix: String): Result<String> = runCatching {
         val code = requireApiCode()
         val mailboxes = json.decodeFromString(
-            deserialize = SimpleLoginMailboxes.serializer(),
+            deserializer = SimpleLoginMailboxes.serializer(),
             string = get(path = "/api/v2/mailboxes", apiCode = code),
         )
         val defaultMailbox = mailboxes.mailboxes.firstOrNull { it.isDefault }
@@ -110,7 +110,7 @@ class SimpleLoginClient @Inject constructor(
             body = body,
         )
         json.decodeFromString(
-            deserialize = SimpleLoginAlias.serializer(),
+            deserializer = SimpleLoginAlias.serializer(),
             string = response,
         ).email
     }
@@ -146,7 +146,7 @@ class SimpleLoginClient @Inject constructor(
             val text = response.body.string()
             if (!response.isSuccessful) {
                 val message = runCatching {
-                    json.decodeFromString(deserialize = SimpleLoginError.serializer(), string = text)
+                    json.decodeFromString(deserializer = SimpleLoginError.serializer(), string = text)
                         .error
                 }.getOrNull()
                 error(message ?: "SimpleLogin respondio ${response.code}")
