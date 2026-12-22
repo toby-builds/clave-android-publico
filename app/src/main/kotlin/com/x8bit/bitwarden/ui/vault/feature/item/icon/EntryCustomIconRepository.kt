@@ -26,8 +26,8 @@ class EntryCustomIconRepository @Inject constructor(
         context.getSharedPreferences("clave_entry_icons", Context.MODE_PRIVATE)
     }
 
-    private val selectionsFlow = MutableStateFlow>(emptyMap())
-    val selections: StateFlow> = selectionsFlow.asStateFlow()
+    private val selectionsFlow = MutableStateFlow<Map<String, EntryIconSelection>>(emptyMap())
+    val selections: StateFlow<Map<String, EntryIconSelection>> = selectionsFlow.asStateFlow()
 
     init {
         selectionsFlow.value = loadAllFromPrefs()
