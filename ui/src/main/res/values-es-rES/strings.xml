@@ -108,7 +108,7 @@
     <string name="vault_timeout_log_out_confirmation_title">¿Establecer el tiempo de espera de la sesión en \"Cerrar sesión\"?</string>
     <string name="vault_timeout_log_out_confirmation_message">Después del período de tiempo de espera, se cerrará la sesión. Deberá estar conectado a Internet para iniciar sesión y volver a acceder a su caja fuerte. Los ajustes y el PIN guardados en este dispositivo no cambiarán.</string>
     <string name="logging_in">Iniciando sesión…</string>
-    <string name="login_to_bitwarden">Iniciar sesión en Bitwarden</string>
+    <string name="login_to_bitwarden">Clave</string>
     <string name="master_password_confirmation_val_message">La confirmación de la contraseña no es correcta.</string>
     <string name="master_password_description">La contraseña maestra es la clave que utilizas para acceder a tu caja fuerte. Es muy importante que no olvides tu contraseña maestra. No hay forma de recuperarla si la olvidas.</string>
     <string name="master_password_hint">Pista de contraseña maestra (opcional)</string>

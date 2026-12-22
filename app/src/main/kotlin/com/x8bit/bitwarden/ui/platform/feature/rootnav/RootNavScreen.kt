@@ -100,7 +100,8 @@ fun RootNavScreen(
 internal fun RootNavState.toRoute(): RootNavGraph = when (this) {
     RootNavState.Auth -> RootNavGraph.AuthRoute(backStack = listOf(AuthGraph.LandingRoute))
     RootNavState.AuthWithWelcome -> {
-        RootNavGraph.AuthRoute(backStack = listOf(AuthGraph.WelcomeRoute))
+        // Clave: la app abre directo en la pantalla de acceso, sin el paseo de bienvenida.
+        RootNavGraph.AuthRoute(backStack = listOf(AuthGraph.LandingRoute))
     }
 
     is RootNavState.CompleteOngoingRegistration -> {

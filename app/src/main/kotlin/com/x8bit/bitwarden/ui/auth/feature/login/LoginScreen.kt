@@ -261,16 +261,6 @@ private fun LoginScreenContent(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        BitwardenOutlinedButton(
-            label = stringResource(id = BitwardenString.log_in_sso),
-            icon = rememberVectorPainter(id = BitwardenDrawable.ic_enterprise_small),
-            onClick = onSingleSignOnClick,
-            modifier = Modifier
-                .testTag("LogInWithSsoButton")
-                .standardHorizontalMargin()
-                .fillMaxWidth(),
-        )
-
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(

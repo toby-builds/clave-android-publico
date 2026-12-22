@@ -169,7 +169,6 @@ fun LandingScreen(
             },
             onRememberMeToggle = { viewModel.trySendAction(LandingAction.RememberMeToggle(it)) },
             onContinueClick = { viewModel.trySendAction(LandingAction.ContinueButtonClick) },
-            onCreateAccountClick = { viewModel.trySendAction(LandingAction.CreateAccountClick) },
             onAppSettingsClick = { viewModel.trySendAction(LandingAction.AppSettingsClick) },
         )
     }
@@ -183,7 +182,6 @@ private fun LandingScreenContent(
     onEnvironmentTypeSelect: (Environment.Type) -> Unit,
     onRememberMeToggle: (Boolean) -> Unit,
     onContinueClick: () -> Unit,
-    onCreateAccountClick: () -> Unit,
     onAppSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -274,35 +272,6 @@ private fun LandingScreenContent(
 
         Spacer(modifier = Modifier.height(height = 24.dp))
 
-        AnimatedVisibility(
-            visible = state.allowCreateAccount,
-            label = "CreateAccountAnimatedVisibility",
-        ) {
-            Column {
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .standardHorizontalMargin()
-                        .fillMaxWidth()
-                        .wrapContentHeight(),
-                ) {
-                    Text(
-                        text = stringResource(id = BitwardenString.new_to_bitwarden),
-                        style = BitwardenTheme.typography.bodyMedium,
-                        color = BitwardenTheme.colorScheme.text.secondary,
-                    )
-
-                    BitwardenTextButton(
-                        label = stringResource(id = BitwardenString.create_an_account),
-                        onClick = onCreateAccountClick,
-                        modifier = Modifier
-                            .testTag("CreateAccountLabel"),
-                    )
-                }
-                Spacer(modifier = Modifier.height(height = 8.dp))
-            }
-        }
         BitwardenTextButton(
             label = stringResource(id = BitwardenString.app_settings),
             onClick = onAppSettingsClick,
