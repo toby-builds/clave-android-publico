@@ -248,7 +248,7 @@ fun VaultItemScreen(
                                     .background(minorPrimaryColor),
                             ) {
                                 Icon(
-                                    painter = painterResource(id = BitwardenDrawable.ic_share),
+                                    painter = painterResource(id = BitwardenDrawable.ic_share_small),
                                     contentDescription = stringResource(id = BitwardenString.share),
                                     tint = majorSecondaryColor,
                                 )

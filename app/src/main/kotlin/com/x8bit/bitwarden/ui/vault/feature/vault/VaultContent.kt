@@ -35,7 +35,7 @@ import com.bitwarden.ui.platform.components.header.BitwardenExpandingListHeader
 import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.components.util.rememberVectorPainter
-import com.bitwarden.ui.platform.composition.util.vfo1Foundation
+import com.x8bit.bitwarden.ui.platform.composition.util.vfo1Foundation
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.platform.theme.BitwardenTheme
