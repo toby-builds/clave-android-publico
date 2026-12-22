@@ -28,12 +28,6 @@ private const val ANDROID_URI = "androidapp://"
 private const val IOS_URI = "iosapp://"
 
 /**
- * The maximum number of no folder items that can be displayed before the UI creates a
- * no folder "folder".
- */
-private const val NO_FOLDER_ITEM_THRESHOLD: Int = 100
-
-/**
  * Transforms [VaultData] into [VaultState.ViewState] using the given [vaultFilterType].
  */
 @Suppress("LongMethod", "LongParameterList")
@@ -102,8 +96,9 @@ fun VaultData.toViewState(
         VaultState.ViewState.NoItems
     } else {
         val itemTypesCount: Int = CipherType.entries.size
+        // Clave: la lista plana de la boveda muestra todos los elementos de la cuenta,
+        // esten o no dentro de una carpeta o de una coleccion.
         val noFolderItems = activeDecryptedCipherViews
-            .filter { it.folderId.isNullOrBlank() }
             .mapNotNull {
                 it.toVaultItemOrNull(
                     hasMasterPassword = hasMasterPassword,
@@ -116,7 +111,6 @@ fun VaultData.toViewState(
             }
             .plus(
                 elements = activeUndecryptableCipherViews
-                    .filter { it.folderId.isNullOrBlank() }
                     .mapNotNull {
                         it.toVaultItemOrNull(
                             hasMasterPassword = hasMasterPassword,
@@ -128,8 +122,8 @@ fun VaultData.toViewState(
                         )
                     },
             )
-        val shouldShowUnGroupedItems = filteredCollectionViewList.isEmpty() &&
-            noFolderItems.size < NO_FOLDER_ITEM_THRESHOLD
+        // Clave: siempre se muestran, tambien con colecciones o con mas de 100 elementos.
+        val shouldShowUnGroupedItems = true
         val cardCount = activeCipherViews.count { it.type is CipherListViewType.Card }
         val archiveCount = allCipherViews.count {
             it.archivedDate != null && it.deletedDate == null
