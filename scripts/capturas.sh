@@ -8,7 +8,7 @@ mkdir -p shots
 adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do sleep 5; done
 sleep 15
-adb shell wm size 720x1280 || true
+adb shell wm size 720x1632 || true  # misma resolucion que el telefono de Toby
 adb shell wm density 320 || true
 # Clave: modo oscuro, para comparar con el video de Proton.
 adb shell cmd uimode night yes || true
