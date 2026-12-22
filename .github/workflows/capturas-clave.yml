@@ -39,7 +39,7 @@ jobs:
           emulator-boot-timeout: 1800
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off
           script: |
-            mkdir -p shots && adb wait-for-device && (until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do sleep 5; done) && sleep 15 && adb install -r $(ls out/*.apk | head -1) && sleep 5 && adb shell monkey -p com.tobybuilds.clave -c android.intent.category.LAUNCHER 1 ; sleep 60 ; adb exec-out screencap -p > shots/01-acceso.png ; sleep 30 ; adb exec-out screencap -p > shots/02-acceso.png ; adb shell uiautomator dump /sdcard/ui1.xml ; adb pull /sdcard/ui1.xml shots/ui1.xml ; adb shell dumpsys window | grep -i mCurrentFocus > shots/foco.txt ; ls -la shots
+            bash scripts/capturas.sh
 
       - name: Subir capturas
         if: always()
