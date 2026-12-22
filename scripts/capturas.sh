@@ -27,14 +27,44 @@ adb shell input keyevent 111 || true
 sleep 3
 adb exec-out screencap -p > shots/02-escrito.png
 
-# Entrar: por el texto del boton y, si no aparece, con Enter.
-python3 scripts/ui_tap.py text "Log in with master password" \
-  || python3 scripts/ui_tap.py text "Iniciar sesión con contraseña maestra" \
-  || adb shell input keyevent 66 || true
-sleep 20
+entrar() {
+  python3 scripts/ui_tap.py text "Log in with master password" \
+    || python3 scripts/ui_tap.py text "Iniciar sesión con contraseña maestra" \
+    || adb shell input keyevent 66 || true
+  sleep 20
+}
+
+escribir() {
+  python3 scripts/ui_tap.py edittext 0 || return 1
+  sleep 2
+  adb shell input text "$CLAVE_CAPTURE_EMAIL"
+  sleep 3
+  python3 scripts/ui_tap.py edittext 1 || true
+  sleep 3
+  adb shell input text "$CLAVE_CAPTURE_PASSWORD"
+  sleep 3
+  adb shell input keyevent 111 || true
+  sleep 3
+}
+
+entrar
 adb exec-out screencap -p > shots/03-entrando.png
-sleep 25
+sleep 20
 adb exec-out screencap -p > shots/04-lista.png
+
+# Si el servidor dijo que no, se reintenta una vez desde cero.
+if python3 scripts/ui_tap.py text "Okay" ; then
+  sleep 2
+  adb shell am force-stop "$PKG"
+  sleep 3
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
+  sleep 30
+  escribir
+  adb exec-out screencap -p > shots/05-reintento.png
+  entrar
+  sleep 25
+  adb exec-out screencap -p > shots/04-lista.png
+fi
 
 # Abrir una ficha de las de prueba.
 python3 scripts/ui_tap.py text "Correo Demo" || python3 scripts/ui_tap.py text "Correo" || true
