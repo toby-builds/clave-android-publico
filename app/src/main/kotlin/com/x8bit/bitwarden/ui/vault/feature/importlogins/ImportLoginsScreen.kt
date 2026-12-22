@@ -1,6 +1,8 @@
 package com.x8bit.bitwarden.ui.vault.feature.importlogins
 
 import android.content.res.Configuration
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
@@ -25,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +52,9 @@ import com.bitwarden.ui.platform.components.button.BitwardenFilledButton
 import com.bitwarden.ui.platform.components.button.BitwardenOutlinedButton
 import com.bitwarden.ui.platform.components.card.BitwardenContentCard
 import com.bitwarden.ui.platform.components.content.model.ContentBlockData
+import com.bitwarden.ui.platform.components.icon.model.IconData
+import com.bitwarden.ui.platform.components.model.CardStyle
+import com.bitwarden.ui.platform.components.row.BitwardenPushRow
 import com.bitwarden.ui.platform.components.dialog.BitwardenLoadingDialog
 import com.bitwarden.ui.platform.components.dialog.BitwardenTwoButtonDialog
 import com.bitwarden.ui.platform.components.scaffold.BitwardenScaffold
@@ -78,6 +84,23 @@ fun ImportLoginsScreen(
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
     val handler = rememberImportLoginHandler(viewModel = viewModel)
+    // Clave: importar un JSON de Bitwarden desde un archivo del telefono, sin pasar por el PC.
+    val context = LocalContext.current
+    val filePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val payload: String? = runCatching {
+                context.contentResolver
+                    .openInputStream(uri)
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+            }.getOrNull()
+            if (payload != null) {
+                viewModel.trySendAction(ImportLoginsAction.ImportJsonClick(payload = payload))
+            }
+        }
+    }
 
     EventsEffect(viewModel = viewModel) { event ->
         when (event) {
@@ -135,6 +158,9 @@ fun ImportLoginsScreen(
                     InitialImportLoginsContent(
                         onGetStartedClick = handler.onGetStartedClick,
                         onImportLaterClick = handler.onImportLaterClick,
+                        onImportFromFileClick = {
+                            filePicker.launch(arrayOf("application/json", "text/plain", "*/*"))
+                        },
                     )
                 }
 
@@ -223,6 +249,7 @@ private fun ImportLoginsDialogContent(
 private fun InitialImportLoginsContent(
     onGetStartedClick: () -> Unit,
     onImportLaterClick: () -> Unit,
+    onImportFromFileClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -259,6 +286,16 @@ private fun InitialImportLoginsContent(
             modifier = Modifier.standardHorizontalMargin(),
         )
         Spacer(Modifier.height(24.dp))
+        BitwardenPushRow(
+            text = "Importar desde un archivo",
+            onClick = onImportFromFileClick,
+            cardStyle = CardStyle.Full,
+            leadingIcon = IconData.Local(iconRes = BitwardenDrawable.ic_file_text),
+            modifier = Modifier
+                .standardHorizontalMargin()
+                .fillMaxWidth(),
+        )
+        Spacer(Modifier.height(12.dp))
         BitwardenFilledButton(
             label = stringResource(BitwardenString.get_started),
             onClick = onGetStartedClick,

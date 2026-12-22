@@ -83,16 +83,16 @@ private val CLAVE_MAIN_OPTIONS: List<ClaveCreateOption> = listOf(
         iconRes = BitwardenDrawable.ic_login_item,
     ),
     ClaveCreateOption(
-        choice = ClaveCreateChoice.Item(CreateVaultItemType.SECURE_NOTE),
-        title = "Nota",
-        description = "Anote un PIN, un código o una nota para usted",
-        iconRes = BitwardenDrawable.ic_note,
-    ),
-    ClaveCreateOption(
         choice = ClaveCreateChoice.GeneratorAlias,
         title = "Alias",
         description = "Obtenga un alias de correo para usar en aplicaciones nuevas",
         iconRes = BitwardenDrawable.ic_generator,
+    ),
+    ClaveCreateOption(
+        choice = ClaveCreateChoice.Item(CreateVaultItemType.SECURE_NOTE),
+        title = "Nota",
+        description = "Anote un PIN, un código o una nota para usted",
+        iconRes = BitwardenDrawable.ic_note,
     ),
     ClaveCreateOption(
         choice = ClaveCreateChoice.GeneratorPassword,
@@ -196,7 +196,7 @@ fun ClaveCreateItemSheet(
                         choice = ClaveCreateChoice.Item(CreateVaultItemType.FOLDER),
                         title = "Más",
                         description = "Guarde los datos de Wi-Fi, contraseña, SSH o personalícelo",
-                        iconRes = BitwardenDrawable.ic_plus,
+                        iconRes = BitwardenDrawable.ic_cog,
                     ),
                     onClick = { showMore = true },
                 )

@@ -272,7 +272,6 @@ fun VaultAddEditScreen(
         viewModel.trySendAction(VaultAddEditAction.Common.ConfirmDeleteClick)
     }
 
-    var pendingDeleteCipher by rememberSaveable { mutableStateOf(false) }
 
     VaultAddEditItemDialogs(
         dialogState = state.dialog,
@@ -320,21 +319,6 @@ fun VaultAddEditScreen(
             )
         },
     )
-
-    if (pendingDeleteCipher) {
-        BitwardenTwoButtonDialog(
-            title = stringResource(id = BitwardenString.delete),
-            message = stringResource(id = BitwardenString.do_you_really_want_to_soft_delete_cipher),
-            confirmButtonText = stringResource(id = BitwardenString.okay),
-            dismissButtonText = stringResource(id = BitwardenString.cancel),
-            onConfirmClick = {
-                pendingDeleteCipher = false
-                confirmDeleteClickAction()
-            },
-            onDismissClick = { pendingDeleteCipher = false },
-            onDismissRequest = { pendingDeleteCipher = false },
-        )
-    }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     val coroutineScope = rememberCoroutineScope()
@@ -427,9 +411,10 @@ fun VaultAddEditScreen(
                                     onClick = unarchiveClickAction,
                                 )
                                     .takeIf { state.displayUnarchiveButton },
+                                // Clave: se borra en un solo paso; el elemento va a la papelera.
                                 OverflowMenuItemData(
                                     text = stringResource(id = BitwardenString.delete),
-                                    onClick = { pendingDeleteCipher = true },
+                                    onClick = confirmDeleteClickAction,
                                 )
                                     .takeUnless { state.isAddItemMode || !state.canDelete },
                             ),

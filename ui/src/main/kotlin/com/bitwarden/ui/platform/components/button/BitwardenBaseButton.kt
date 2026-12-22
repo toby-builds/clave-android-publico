@@ -46,7 +46,7 @@ internal fun BitwardenBaseButton(
     border: BorderStroke? = null,
     enabled: Boolean = true,
     shape: Shape = BitwardenTheme.shapes.button,
-    contentPadding: PaddingValues = PaddingValues(vertical = 12.dp, horizontal = 24.dp),
+    contentPadding: PaddingValues = PaddingValues(vertical = 14.dp, horizontal = 24.dp),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable RowScope.() -> Unit,
 ) {

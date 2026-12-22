@@ -4,12 +4,16 @@ import androidx.lifecycle.viewModelScope
 import com.bitwarden.ui.platform.base.BaseViewModel
 import com.bitwarden.ui.platform.components.snackbar.model.BitwardenSnackbarData
 import com.bitwarden.ui.platform.manager.snackbar.SnackbarRelayManager
+import com.bitwarden.ui.platform.resource.BitwardenPlurals
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
+import com.bitwarden.ui.util.asPluralsText
 import com.bitwarden.ui.util.asText
 import com.x8bit.bitwarden.data.platform.manager.FirstTimeActionManager
 import com.x8bit.bitwarden.data.platform.repository.EnvironmentRepository
 import com.x8bit.bitwarden.data.platform.util.toUriOrNull
+import com.x8bit.bitwarden.data.vault.manager.BitwardenJsonImportManager
+import com.x8bit.bitwarden.data.vault.manager.model.BitwardenJsonImportResult
 import com.x8bit.bitwarden.data.vault.manager.model.SyncVaultDataResult
 import com.x8bit.bitwarden.data.vault.repository.VaultRepository
 import com.x8bit.bitwarden.ui.platform.model.SnackbarRelay
@@ -28,6 +32,7 @@ class ImportLoginsViewModel @Inject constructor(
     private val firstTimeActionManager: FirstTimeActionManager,
     private val environmentRepository: EnvironmentRepository,
     private val snackbarRelayManager: SnackbarRelayManager<SnackbarRelay>,
+    private val bitwardenJsonImportManager: BitwardenJsonImportManager,
 ) : BaseViewModel<ImportLoginsState, ImportLoginsEvent, ImportLoginsAction>(
     initialState = run {
         val vaultUrl = environmentRepository.environment.environmentUrlData.webVault
@@ -62,6 +67,44 @@ class ImportLoginsViewModel @Inject constructor(
             ImportLoginsAction.RetryVaultSync -> handleRetryVaultSync()
             ImportLoginsAction.FailedSyncAcknowledged -> handleFailedSyncAcknowledged()
             ImportLoginsAction.SuccessfulSyncAcknowledged -> handleSuccessSyncAcknowledged()
+            is ImportLoginsAction.ImportJsonClick -> handleImportJsonClick(action)
+        }
+    }
+
+    // Clave: importa un JSON de Bitwarden elegido del telefono, sin pasar por el ordenador.
+    private fun handleImportJsonClick(action: ImportLoginsAction.ImportJsonClick) {
+        viewModelScope.launch {
+            when (val result = bitwardenJsonImportManager.importJson(payload = action.payload)) {
+                is BitwardenJsonImportResult.Success -> {
+                    snackbarRelayManager.sendSnackbarData(
+                        data = BitwardenSnackbarData(
+                            messageHeader = BitwardenString.import_successful.asText(),
+                            message = BitwardenPlurals
+                                .x_items_have_been_imported_to_your_vault
+                                .asPluralsText(
+                                    quantity = result.itemCount,
+                                    args = arrayOf(result.itemCount),
+                                ),
+                        ),
+                    )
+                }
+
+                BitwardenJsonImportResult.NoItems -> {
+                    snackbarRelayManager.sendSnackbarData(
+                        data = BitwardenSnackbarData(
+                            message = BitwardenString.no_items_imported.asText(),
+                        ),
+                    )
+                }
+
+                is BitwardenJsonImportResult.Error -> {
+                    snackbarRelayManager.sendSnackbarData(
+                        data = BitwardenSnackbarData(
+                            message = BitwardenString.unable_to_import_your_items.asText(),
+                        ),
+                    )
+                }
+            }
         }
     }
 
@@ -356,6 +399,13 @@ sealed class ImportLoginsAction {
      * User has clicked the "Help" button.
      */
     data object HelpClick : ImportLoginsAction()
+
+    /**
+     * Clave: el usuario eligio un archivo JSON de Bitwarden para importar.
+     *
+     * @property payload El texto del archivo.
+     */
+    data class ImportJsonClick(val payload: String) : ImportLoginsAction()
 
     /**
      * User has performed action which should move to the initial content view state.

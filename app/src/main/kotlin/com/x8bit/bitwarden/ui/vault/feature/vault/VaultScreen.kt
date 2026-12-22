@@ -13,14 +13,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextButtonimport androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -44,6 +47,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Box
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -93,7 +101,9 @@ import com.x8bit.bitwarden.ui.platform.util.ScreenTags
 import com.x8bit.bitwarden.ui.vault.components.ClaveCreateChoice
 import com.x8bit.bitwarden.ui.vault.components.ClaveCreateItemSheet
 import com.x8bit.bitwarden.ui.vault.components.model.CreateVaultItemType
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.ClaveBuiltInIcons
 import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryCustomIconRepository
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryIconSelection
 import com.x8bit.bitwarden.ui.vault.feature.vault.handlers.VaultHandlers
 import com.x8bit.bitwarden.ui.vault.model.VaultAddEditType
 import com.x8bit.bitwarden.ui.vault.model.VaultItemListingType
@@ -232,6 +242,9 @@ fun VaultScreen(
         onNavigateToAddFolderScreen = onNavigateToAddFolderScreen,
         onNavigateToEditFolderScreen = onNavigateToEditFolderScreen,
         onNavigateToGenerator = onNavigateToGenerator,
+        onCreateFolder = { name, iconKey ->
+            viewModel.trySendAction(VaultAction.AddFolderClick(name = name, iconKey = iconKey))
+        },
     )
 }
 
@@ -249,10 +262,15 @@ private fun VaultScreenScaffold(
     onNavigateToAddFolderScreen: (selectedFolderId: String?) -> Unit = {},
     onNavigateToEditFolderScreen: (folderId: String) -> Unit = {},
     onNavigateToGenerator: () -> Unit = {},
+    onCreateFolder: (String, String?) -> Unit = { _, _ -> },
 ) {
     var accountMenuVisible by rememberSaveable {
         mutableStateOf(false)
     }
+    // Clave: la boveda se crea aqui mismo, con el nombre, y aparece al instante en el cajon.
+    var showNewFolderDialog by rememberSaveable { mutableStateOf(false) }
+    var newFolderName by rememberSaveable { mutableStateOf("") }
+    var newFolderIconKey by rememberSaveable { mutableStateOf("folder") }
     val updateAccountMenuVisibility = { shouldShowMenu: Boolean ->
         accountMenuVisible = shouldShowMenu
         onDimBottomNavBarRequest(shouldShowMenu)
@@ -311,6 +329,82 @@ private fun VaultScreenScaffold(
         )
     }
 
+    if (showNewFolderDialog) {
+        AlertDialog(
+            onDismissRequest = { showNewFolderDialog = false },
+            title = { Text(text = "Nueva bóveda") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = newFolderName,
+                        onValueChange = { newFolderName = it },
+                        label = { Text(text = "Nombre") },
+                        singleLine = true,
+                    )
+                    Spacer(modifier = Modifier.height(height = 12.dp))
+                    Text(
+                        text = "Icono",
+                        style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                        color = BitwardenTheme.colorScheme.text.secondary,
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                    ) {
+                        items(ClaveBuiltInIcons.defaults.size) { index ->
+                            val option = ClaveBuiltInIcons.defaults[index]
+                            val selected = option.key == newFolderIconKey
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(size = 40.dp)
+                                    .clip(shape = CircleShape)
+                                    .background(
+                                        color = if (selected) {
+                                            BitwardenTheme.colorScheme.text.interaction
+                                        } else {
+                                            BitwardenTheme.colorScheme.background.secondary
+                                        },
+                                    )
+                                    .clickable { newFolderIconKey = option.key },
+                            ) {
+                                Icon(
+                                    painter = rememberVectorPainter(id = option.drawableRes),
+                                    contentDescription = option.label,
+                                    tint = if (selected) {
+                                        BitwardenTheme.colorScheme.icon.reversed
+                                    } else {
+                                        BitwardenTheme.colorScheme.icon.primary
+                                    },
+                                    modifier = Modifier.size(size = 22.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val name = newFolderName.trim()
+                        showNewFolderDialog = false
+                        newFolderName = ""
+                        if (name.isNotEmpty()) onCreateFolder(name, newFolderIconKey)
+                    },
+                ) {
+                    Text(text = "Crear")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNewFolderDialog = false }) {
+                    Text(text = "Cancelar")
+                }
+            },
+        )
+    }
+
     VaultDialogs(
         dialogState = state.dialog,
         vaultHandlers = vaultHandlers,
@@ -336,6 +430,7 @@ private fun VaultScreenScaffold(
             ) {
                 ClaveVaultDrawer(
                     folders = folders,
+                    folderIcons = customIcons,
                     totalItemCount = totalItemCount,
                     selectedFolderId = selectedFolderId,
                     onSelectFolder = { folderId ->
@@ -344,8 +439,7 @@ private fun VaultScreenScaffold(
                     },
                     onOpenFolderMenu = { folderId -> menuFolderId = folderId },
                     onAddFolder = {
-                        drawerScope.launch { drawerState.close() }
-                        onNavigateToAddFolderScreen(null)
+                        showNewFolderDialog = true
                     },
                     trashItemCount = state.viewState
                         .let { (it as? VaultState.ViewState.Content)?.trashItemsCount ?: 0 },
@@ -639,6 +733,7 @@ private fun VaultDialogs(
 @Composable
 private fun ClaveVaultDrawer(
     folders: List<VaultState.ViewState.FolderItem>,
+    folderIcons: Map<String, EntryIconSelection>,
     totalItemCount: Int,
     selectedFolderId: String?,
     onSelectFolder: (String?) -> Unit,
@@ -665,6 +760,7 @@ private fun ClaveVaultDrawer(
             itemCount = totalItemCount,
             isSelected = selectedFolderId == null,
             onClick = { onSelectFolder(null) },
+            iconRes = BitwardenDrawable.ic_vault,
         )
         folders.forEach { folder ->
             ClaveVaultDrawerRow(
@@ -673,6 +769,13 @@ private fun ClaveVaultDrawer(
                 isSelected = selectedFolderId == folder.id,
                 onClick = { folder.id?.let { onSelectFolder(it) } },
                 onEditClick = folder.id?.let { folderId -> { onOpenFolderMenu(folderId) } },
+                iconRes = folder.id
+                    ?.let { id -> folderIcons[id] }
+                    ?.let { selection ->
+                        (selection as? EntryIconSelection.BuiltIn)
+                            ?.let { ClaveBuiltInIcons.drawableForKey(it.key) }
+                    }
+                    ?: BitwardenDrawable.ic_folder,
             )
         }
         ClaveVaultDrawerRow(
@@ -680,6 +783,7 @@ private fun ClaveVaultDrawer(
             itemCount = trashItemCount,
             isSelected = false,
             onClick = onTrashClick,
+            iconRes = BitwardenDrawable.ic_trash,
         )
         ClaveVaultDrawerRow(
             label = "Nueva bóveda",
@@ -699,6 +803,7 @@ private fun ClaveVaultDrawerRow(
     onClick: () -> Unit,
     onEditClick: (() -> Unit)? = null,
     showPlus: Boolean = false,
+    iconRes: Int? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -708,6 +813,20 @@ private fun ClaveVaultDrawerRow(
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
+        iconRes?.let { icon ->
+            Icon(
+                painter = rememberVectorPainter(id = icon),
+                contentDescription = null,
+                tint = if (isSelected) {
+                    BitwardenTheme.colorScheme.text.interaction
+                } else {
+                    BitwardenTheme.colorScheme.text.secondary
+                },
+                modifier = Modifier
+                    .size(size = 22.dp)
+                    .padding(end = 12.dp),
+            )
+        }
         Text(
             text = label,
             style = BitwardenTheme.typography.bodyLarge.copy(fontSize = 16.sp),

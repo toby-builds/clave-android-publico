@@ -80,6 +80,7 @@ import com.x8bit.bitwarden.data.platform.util.getSignatureFingerprintAsHexString
 import com.x8bit.bitwarden.data.vault.manager.model.GetCipherResult
 import com.x8bit.bitwarden.data.vault.repository.VaultRepository
 import com.x8bit.bitwarden.data.vault.repository.model.ArchiveCipherResult
+import com.x8bit.bitwarden.data.vault.repository.model.DeleteCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.DeleteSendResult
 import com.x8bit.bitwarden.data.vault.repository.model.GenerateTotpResult
 import com.x8bit.bitwarden.data.vault.repository.model.RemovePasswordSendResult
@@ -1470,6 +1471,51 @@ class VaultItemListingViewModel @AssistedInject constructor(
         )
     }
 
+    // Clave: mover a la papelera desde la lista, en un solo paso.
+    private fun handleDeleteCipherClick(
+        action: ListingItemOverflowAction.VaultAction.DeleteClick,
+    ) {
+        mutableStateFlow.update {
+            it.copy(
+                dialogState = VaultItemListingState.DialogState.Loading(
+                    message = "Moviendo a la papelera".asText(),
+                ),
+            )
+        }
+        viewModelScope.launch {
+            val cipher = getCipherViewOrNull(cipherId = action.cipherId)
+            if (cipher == null) {
+                mutableStateFlow.update { it.copy(dialogState = null) }
+                return@launch
+            }
+            when (
+                val result = vaultRepository.softDeleteCipher(
+                    cipherId = action.cipherId,
+                    cipherView = cipher,
+                )
+            ) {
+                is DeleteCipherResult.Success -> {
+                    mutableStateFlow.update { it.copy(dialogState = null) }
+                }
+
+                is DeleteCipherResult.Error -> {
+                    mutableStateFlow.update {
+                        it.copy(
+                            dialogState = VaultItemListingState.DialogState.Error(
+                                title = BitwardenString.an_error_has_occurred.asText(),
+                                message = result
+                                    .errorMessage
+                                    ?.asText()
+                                    ?: BitwardenString.generic_error_message.asText(),
+                                throwable = result.error,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     private fun handleArchiveClick(action: ListingItemOverflowAction.VaultAction.ArchiveClick) {
         if (!state.isPremium) {
             mutableStateFlow.update {
@@ -1713,6 +1759,10 @@ class VaultItemListingViewModel @AssistedInject constructor(
 
             is ListingItemOverflowAction.VaultAction.ViewClick -> {
                 handleViewCipherClick(overflowAction)
+            }
+
+            is ListingItemOverflowAction.VaultAction.DeleteClick -> {
+                handleDeleteCipherClick(overflowAction)
             }
 
             is ListingItemOverflowAction.VaultAction.ArchiveClick -> {

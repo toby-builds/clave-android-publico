@@ -289,6 +289,17 @@ sealed class ListingItemOverflowAction : Parcelable {
         }
 
         /**
+         * Clave: mover el elemento a la papelera desde la propia lista, sin abrir la ficha.
+         */
+        @Parcelize
+        data class DeleteClick(val cipherId: String) : VaultAction() {
+            override val title: Text get() = "Mover a la papelera".asText()
+            override val requiresPasswordReprompt: Boolean get() = false
+            override val contentDescription: Text get() = title
+            override val speedBump: BitwardenTwoButtonDialogData? get() = null
+        }
+
+        /**
          * Click on the archive overflow option.
          */
         @Parcelize

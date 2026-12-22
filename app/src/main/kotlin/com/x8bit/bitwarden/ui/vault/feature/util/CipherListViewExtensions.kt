@@ -128,6 +128,9 @@ fun CipherListView.toOverflowActions(
                     requiresPasswordReprompt = hasMasterPassword,
                 )
                     .takeUnless { this.deletedDate != null || !this.edit },
+                // Clave: mover a la papelera directo desde el menu de la lista.
+                ListingItemOverflowAction.VaultAction.DeleteClick(cipherId = cipherId)
+                    .takeIf { this.deletedDate == null && this.edit },
                 this.login?.uris?.firstOrNull { it.uri != null }?.uri?.let {
                     ListingItemOverflowAction.VaultAction.LaunchClick(url = it)
                 },

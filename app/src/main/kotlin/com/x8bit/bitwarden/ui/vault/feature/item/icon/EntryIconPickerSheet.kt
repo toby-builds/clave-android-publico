@@ -14,8 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -41,12 +42,51 @@ data class BuiltInIconOption(
 )
 
 object ClaveBuiltInIcons {
+    /**
+     * Clave: catalogo amplio de iconos, al estilo de Proton Pass: sitios, tarjetas, notas,
+     * identificacion, claves, dispositivos, dinero y objetos.
+     */
     val defaults: ImmutableList<BuiltInIconOption> = persistentListOf(
         BuiltInIconOption("globe", BitwardenDrawable.ic_globe, "Web"),
-        BuiltInIconOption("card", BitwardenDrawable.ic_payment_card_brand_visa, "Tarjeta"),
+        BuiltInIconOption("login", BitwardenDrawable.ic_login_item, "Inicio"),
+        BuiltInIconOption("card", BitwardenDrawable.ic_payment_card, "Tarjeta"),
         BuiltInIconOption("note", BitwardenDrawable.ic_note, "Nota"),
         BuiltInIconOption("ssh", BitwardenDrawable.ic_ssh_key, "SSH"),
         BuiltInIconOption("shield", BitwardenDrawable.ic_shield, "Clave"),
+        BuiltInIconOption("key", BitwardenDrawable.ic_key, "Llave"),
+        BuiltInIconOption("id", BitwardenDrawable.ic_id_card, "Identidad"),
+        BuiltInIconOption("passport", BitwardenDrawable.ic_passport, "Pasaporte"),
+        BuiltInIconOption("bank", BitwardenDrawable.ic_organization, "Banco"),
+        BuiltInIconOption("vault", BitwardenDrawable.ic_vault, "Bóveda"),
+        BuiltInIconOption("folder", BitwardenDrawable.ic_folder, "Carpeta"),
+        BuiltInIconOption("shared", BitwardenDrawable.ic_shared_folder, "Compartida"),
+        BuiltInIconOption("collection", BitwardenDrawable.ic_collections, "Colección"),
+        BuiltInIconOption("file", BitwardenDrawable.ic_file, "Archivo"),
+        BuiltInIconOption("text", BitwardenDrawable.ic_file_text, "Texto"),
+        BuiltInIconOption("mail", BitwardenDrawable.ic_send, "Correo"),
+        BuiltInIconOption("mobile", BitwardenDrawable.ic_mobile_small, "Móvil"),
+        BuiltInIconOption("desktop", BitwardenDrawable.ic_desktop, "Escritorio"),
+        BuiltInIconOption("android", BitwardenDrawable.ic_android, "Android"),
+        BuiltInIconOption("ios", BitwardenDrawable.ic_ios, "iPhone"),
+        BuiltInIconOption("camera", BitwardenDrawable.ic_camera_small, "Cámara"),
+        BuiltInIconOption("star", BitwardenDrawable.ic_star, "Estrella"),
+        BuiltInIconOption("favorite", BitwardenDrawable.ic_favorite_full, "Favorito"),
+        BuiltInIconOption("paint", BitwardenDrawable.ic_paintbrush, "Diseño"),
+        BuiltInIconOption("puzzle", BitwardenDrawable.ic_puzzle, "Extensión"),
+        BuiltInIconOption("cog", BitwardenDrawable.ic_cog, "Ajustes"),
+        BuiltInIconOption("generator", BitwardenDrawable.ic_generator, "Generador"),
+        BuiltInIconOption("codes", BitwardenDrawable.ic_verification_codes, "Códigos"),
+        BuiltInIconOption("enterprise", BitwardenDrawable.ic_enterprise_small, "Empresa"),
+        BuiltInIconOption("archive", BitwardenDrawable.ic_archive, "Archivo"),
+        BuiltInIconOption("paperclip", BitwardenDrawable.ic_paperclip, "Adjunto"),
+        BuiltInIconOption("bulb", BitwardenDrawable.ic_light_bulb, "Idea"),
+        BuiltInIconOption("clock", BitwardenDrawable.ic_clock, "Reloj"),
+        BuiltInIconOption("download", BitwardenDrawable.ic_download, "Descarga"),
+        BuiltInIconOption("lock", BitwardenDrawable.ic_locked, "Candado"),
+        BuiltInIconOption("unlock", BitwardenDrawable.ic_unlocked, "Abierto"),
+        BuiltInIconOption("person", BitwardenDrawable.ic_nav_person, "Persona"),
+        BuiltInIconOption("grid", BitwardenDrawable.ic_nav_grid, "Cuadrícula"),
+        BuiltInIconOption("passkey", BitwardenDrawable.ic_bw_passkey, "Passkey"),
     )
 
     fun drawableForKey(key: String): Int? =
@@ -115,9 +155,15 @@ fun EntryIconPickerSheet(
                 style = MaterialTheme.typography.titleMedium,
             )
 
-            LazyRow(
+            // Clave: rejilla con todo el catalogo, no una fila suelta.
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(count = 4),
                 contentPadding = PaddingValues(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 320.dp),
             ) {
                 items(builtInIcons, key = { it.key }) { option ->
                     Column(

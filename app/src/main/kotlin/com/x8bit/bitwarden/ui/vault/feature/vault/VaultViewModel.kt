@@ -25,6 +25,7 @@ import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
 import com.bitwarden.ui.util.asText
 import com.bitwarden.vault.CipherView
+import com.bitwarden.vault.FolderView
 import com.bitwarden.vault.DecryptCipherListResult
 import com.x8bit.bitwarden.data.auth.repository.AuthRepository
 import com.x8bit.bitwarden.data.auth.repository.model.LogoutReason
@@ -59,6 +60,8 @@ import com.x8bit.bitwarden.data.platform.util.userFriendlyMessage
 import com.x8bit.bitwarden.data.vault.manager.model.GetCipherResult
 import com.x8bit.bitwarden.data.vault.manager.model.SyncVaultDataResult
 import com.x8bit.bitwarden.data.vault.repository.VaultRepository
+import com.x8bit.bitwarden.data.vault.repository.model.CreateFolderResult
+import com.x8bit.bitwarden.data.vault.repository.model.DeleteCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.ArchiveCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.GenerateTotpResult
 import com.x8bit.bitwarden.data.vault.repository.model.UnarchiveCipherResult
@@ -81,6 +84,7 @@ import com.x8bit.bitwarden.ui.vault.feature.vault.util.vaultFilterDataIfRequired
 import com.x8bit.bitwarden.ui.vault.model.VaultItemCipherType
 import com.x8bit.bitwarden.ui.vault.model.VaultItemListingType
 import com.x8bit.bitwarden.ui.vault.util.toVaultItemCipherType
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryCustomIconRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
@@ -132,6 +136,7 @@ class VaultViewModel @Inject constructor(
     buildInfoManager: BuildInfoManager,
     featureFlagManager: FeatureFlagManager,
     snackbarRelayManager: SnackbarRelayManager<SnackbarRelay>,
+    private val entryCustomIconRepository: EntryCustomIconRepository,
 ) : BaseViewModel<VaultState, VaultEvent, VaultAction>(
     initialState = run {
         val userState = authRepository.userStateFlow.value
@@ -391,6 +396,7 @@ class VaultViewModel @Inject constructor(
             is VaultAction.BankAccountGroupClick -> handleBankAccountClick()
             is VaultAction.LicenseGroupClick -> handleLicenseClick()
             is VaultAction.PassportGroupClick -> handlePassportClick()
+            is VaultAction.AddFolderClick -> handleAddFolderClick(action)
             is VaultAction.ArchiveClick -> handleArchiveClick()
             is VaultAction.TrashClick -> handleTrashClick()
             is VaultAction.VaultItemClick -> handleVaultItemClick(action)
@@ -936,6 +942,10 @@ class VaultViewModel @Inject constructor(
                 handleViewClick(overflowAction)
             }
 
+            is ListingItemOverflowAction.VaultAction.DeleteClick -> {
+                handleDeleteClick(overflowAction)
+            }
+
             is ListingItemOverflowAction.VaultAction.ArchiveClick -> {
                 handleArchiveClick(overflowAction)
             }
@@ -1140,6 +1150,100 @@ class VaultViewModel @Inject constructor(
                 type = action.cipherType.toVaultItemCipherType(),
             ),
         )
+    }
+
+    // Clave: crear una boveda desde el cajon, en un solo paso y viendola al instante.
+    private fun handleAddFolderClick(action: VaultAction.AddFolderClick) {
+        val name = action.name.trim()
+        if (name.isEmpty()) return
+        mutableStateFlow.update {
+            it.copy(
+                dialog = VaultState.DialogState.Loading(
+                    message = "Creando la bóveda".asText(),
+                ),
+            )
+        }
+        viewModelScope.launch {
+            when (
+                val result = vaultRepository.createFolder(
+                    folderView = FolderView(
+                        name = name,
+                        id = null,
+                        revisionDate = clock.instant(),
+                    ),
+                )
+            ) {
+                is CreateFolderResult.Success -> {
+                    val newFolderId = result.folderView.id
+                    val iconKey = action.iconKey
+                    if (newFolderId != null && !iconKey.isNullOrBlank()) {
+                        entryCustomIconRepository.setBuiltIn(
+                            cipherId = newFolderId,
+                            key = iconKey,
+                        )
+                    }
+                    mutableStateFlow.update { it.copy(dialog = null) }
+                }
+
+                is CreateFolderResult.Error -> {
+                    mutableStateFlow.update {
+                        it.copy(
+                            dialog = VaultState.DialogState.Error(
+                                title = BitwardenString.an_error_has_occurred.asText(),
+                                message = result
+                                    .errorMessage
+                                    ?.asText()
+                                    ?: BitwardenString.generic_error_message.asText(),
+                                error = result.error,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // Clave: mover a la papelera desde la lista, en un solo paso y sin abrir la ficha.
+    private fun handleDeleteClick(action: ListingItemOverflowAction.VaultAction.DeleteClick) {
+        mutableStateFlow.update {
+            it.copy(
+                dialog = VaultState.DialogState.Loading(
+                    message = "Moviendo a la papelera".asText(),
+                ),
+            )
+        }
+        viewModelScope.launch {
+            val cipher = getCipherForCopyOrNull(cipherId = action.cipherId)
+            if (cipher == null) {
+                mutableStateFlow.update { it.copy(dialog = null) }
+                return@launch
+            }
+            when (
+                val result = vaultRepository.softDeleteCipher(
+                    cipherId = action.cipherId,
+                    cipherView = cipher,
+                )
+            ) {
+                is DeleteCipherResult.Success -> {
+                    mutableStateFlow.update { it.copy(dialog = null) }
+                }
+
+                is DeleteCipherResult.Error -> {
+                    mutableStateFlow.update {
+                        it.copy(
+                            dialog = VaultState.DialogState.Error(
+                                title = BitwardenString.an_error_has_occurred.asText(),
+                                message = result
+                                    .errorMessage
+                                    ?.asText()
+                                    ?: BitwardenString.generic_error_message.asText(),
+                                error = result.error,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private fun handleArchiveClick(action: ListingItemOverflowAction.VaultAction.ArchiveClick) {
@@ -2768,6 +2872,16 @@ sealed class VaultAction {
      * This can either be the floating action button or actual add an item button.
      */
     data class AddItemClick(val type: CreateVaultItemType) : VaultAction()
+
+    /**
+     * Clave: crear una boveda con este nombre desde el cajon.
+     *
+     * @property name Nombre de la boveda.
+     */
+    data class AddFolderClick(
+        val name: String,
+        val iconKey: String? = null,
+    ) : VaultAction()
 
     /**
      * Click the search icon.
