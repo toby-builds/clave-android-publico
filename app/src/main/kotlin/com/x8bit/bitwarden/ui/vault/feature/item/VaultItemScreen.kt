@@ -1,584 +1,75 @@
+// app/src/main/kotlin/com/x8bit/bitwarden/ui/vault/feature/item/VaultItemScreen.kt
 package com.x8bit.bitwarden.ui.vault.feature.item
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.bitwarden.core.util.persistentListOfNotNull
-import com.bitwarden.ui.platform.base.util.EventsEffect
-import com.bitwarden.ui.platform.components.appbar.BitwardenTopAppBar
-import com.bitwarden.ui.platform.components.appbar.action.BitwardenOverflowActionItem
-import com.bitwarden.ui.platform.components.appbar.model.OverflowMenuItemData
-import com.bitwarden.ui.platform.components.button.BitwardenTextButton
-import com.bitwarden.ui.platform.components.button.model.BitwardenButtonData
-import com.bitwarden.ui.platform.components.content.BitwardenErrorContent
-import com.bitwarden.ui.platform.components.content.BitwardenLoadingContent
-import com.bitwarden.ui.platform.components.dialog.BitwardenBasicDialog
-import com.bitwarden.ui.platform.components.dialog.BitwardenLoadingDialog
-import com.bitwarden.ui.platform.components.dialog.BitwardenTwoButtonDialog
-import com.bitwarden.ui.platform.components.dialog.PremiumRequiredDialog
-import com.bitwarden.ui.platform.components.fab.BitwardenFloatingActionButton
+import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.scaffold.BitwardenScaffold
-import com.bitwarden.ui.platform.components.snackbar.BitwardenSnackbarHost
-import com.bitwarden.ui.platform.components.snackbar.model.rememberBitwardenSnackbarHostState
-import com.bitwarden.ui.platform.components.util.rememberVectorPainter
-import com.bitwarden.ui.platform.composition.LocalIntentManager
-import com.bitwarden.ui.platform.manager.IntentManager
-import com.bitwarden.ui.platform.resource.BitwardenDrawable
-import com.bitwarden.ui.platform.resource.BitwardenString
-import com.bitwarden.ui.platform.theme.BitwardenTheme
-import com.bitwarden.ui.util.asText
-import com.x8bit.bitwarden.ui.platform.composition.util.vfo1Foundation
-import com.x8bit.bitwarden.ui.platform.feature.vaultunlocked.VaultUnlockedGraph
-import com.x8bit.bitwarden.ui.platform.util.ScreenTags
-import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultBankAccountItemTypeHandlers
-import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCardItemTypeHandlers
-import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCommonItemTypeHandlers
-import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultDriversLicenseItemTypeHandlers
-import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultIdentityItemTypeHandlers
-import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultLoginItemTypeHandlers
-import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultPassportItemTypeHandlers
-import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultSshKeyItemTypeHandlers
-import com.x8bit.bitwarden.ui.vault.feature.item.handlers.rememberVaultPassportItemTypeHandlers
-import com.x8bit.bitwarden.ui.vault.model.VaultAddEditType
+import com.x8bit.bitwarden.ui.vault.feature.item.component.itemHeader
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryCustomIconRepository
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryIconPickerSheet
+import kotlinx.collections.immutable.persistentListOf
 
-/**
- * Displays the vault item screen.
- */
-@Suppress("LongMethod", "CyclomaticComplexMethod")
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VaultItemScreen(
-    viewModel: VaultItemViewModel,
-    intentManager: IntentManager = LocalIntentManager.current,
+    cipherId: String,
+    title: String,
+    isFavorite: Boolean,
+    isArchived: Boolean,
+    iconData: IconData,
+    iconRepository: EntryCustomIconRepository,
     onNavigateBack: () -> Unit,
-    onNavigateToVaultAddEditItem: (route: VaultUnlockedGraph.VaultAddEditRoute) -> Unit,
-    onNavigateToMoveToOrganization: (vaultItemId: String, showOnlyCollections: Boolean) -> Unit,
-    onNavigateToAttachments: (vaultItemId: String) -> Unit,
-    onNavigateToPasswordHistory: (vaultItemId: String) -> Unit,
-    onNavigateToPreviewAttachment: (route: VaultUnlockedGraph.PreviewAttachmentRoute) -> Unit,
-    onNavigateToPlan: () -> Unit,
-) {
-    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
-    val fileChooserLauncher = intentManager.getActivityResultLauncher { activityResult ->
-        intentManager.getFileDataFromActivityResult(activityResult)
-            ?.let {
-                viewModel.trySendAction(
-                    VaultItemAction.Common.AttachmentFileLocationReceive(it.uri),
-                )
-            }
-            ?: viewModel.trySendAction(VaultItemAction.Common.NoAttachmentFileLocationReceive)
-    }
-    val snackbarHostState = rememberBitwardenSnackbarHostState()
-    EventsEffect(viewModel = viewModel) { event ->
-        when (event) {
-            VaultItemEvent.NavigateBack -> onNavigateBack()
-
-            is VaultItemEvent.NavigateToAddEdit -> {
-                onNavigateToVaultAddEditItem(
-                    VaultUnlockedGraph.VaultAddEditRoute(
-                        vaultAddEditType = if (event.isClone) {
-                            VaultAddEditType.CloneItem(vaultItemId = event.itemId)
-                        } else {
-                            VaultAddEditType.EditItem(vaultItemId = event.itemId)
-                        },
-                        vaultItemCipherType = event.type,
-                    ),
-                )
-            }
-
-            is VaultItemEvent.NavigateToPasswordHistory -> {
-                onNavigateToPasswordHistory(event.itemId)
-            }
-
-            is VaultItemEvent.NavigateToUri -> intentManager.launchUri(event.uri.toUri())
-
-            VaultItemEvent.NavigateToPlanModal -> onNavigateToPlan()
-
-            is VaultItemEvent.NavigateToAttachments -> onNavigateToAttachments(event.itemId)
-
-            is VaultItemEvent.NavigateToMoveToOrganization -> {
-                onNavigateToMoveToOrganization(event.itemId, false)
-            }
-
-            is VaultItemEvent.NavigateToCollections -> {
-                onNavigateToMoveToOrganization(event.itemId, true)
-            }
-
-            is VaultItemEvent.ShowSnackbar -> snackbarHostState.showSnackbar(event.data)
-
-            is VaultItemEvent.NavigateToSelectAttachmentSaveLocation -> {
-                fileChooserLauncher.launch(
-                    intentManager.createDocumentIntent(event.fileName),
-                )
-            }
-
-            is VaultItemEvent.NavigateToPreviewAttachment -> {
-                onNavigateToPreviewAttachment(
-                    VaultUnlockedGraph.PreviewAttachmentRoute(
-                        cipherId = event.cipherId,
-                        attachmentId = event.attachmentId,
-                        fileName = event.fileName,
-                        displaySize = event.displaySize,
-                        isLargeFile = event.isLargeFile,
-                    ),
-                )
-            }
-        }
-    }
-
-    VaultItemDialogs(
-        dialog = state.dialog,
-        onDismissRequest = { viewModel.trySendAction(VaultItemAction.Common.DismissDialogClick) },
-        onConfirmDeleteClick = {
-            viewModel.trySendAction(VaultItemAction.Common.ConfirmDeleteClick)
-        },
-        onConfirmCloneWithoutFido2Credential = {
-            viewModel.trySendAction(
-                VaultItemAction.Common.ConfirmCloneWithoutFido2CredentialClick,
-            )
-        },
-        onConfirmRestoreAction = {
-            viewModel.trySendAction(VaultItemAction.Common.ConfirmRestoreClick)
-        },
-        onUpgradeToPremiumClick = {
-            viewModel.trySendAction(VaultItemAction.Common.UpgradeToPremiumClick)
-        },
-    )
-
-    val isDarkTheme = isSystemInDarkTheme()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
-    val detailBackgroundColor = BitwardenTheme.colorScheme.background.primary // ItemDetailsTopBar.kt:69 (itemDetailBackground equivalente)
-    val minorPrimaryColor = BitwardenTheme.colorScheme.background.secondary // ItemDetailsTopBar.kt:77, 110 (minorPrimary equivalente)
-    val majorPrimaryColor = if (isDarkTheme) {
-        Color(0xFF7777F8) // ItemDetailsTopBar.kt:95; PassColors.kt:118 (majorPrimary oscuro)
-    } else {
-        Color(0xFFA792FF) // ItemDetailsTopBar.kt:95; PassColors.kt:204 (majorPrimary claro)
-    }
-    val majorSecondaryColor = if (isDarkTheme) {
-        Color(0xFF9292F9) // ItemDetailsTopBar.kt:78, 111; PassColors.kt:117 (majorSecondary oscuro)
-    } else {
-        Color(0xFF6243E6) // ItemDetailsTopBar.kt:78, 111; PassColors.kt:203 (majorSecondary claro)
-    }
-    val textInvertColor = BitwardenTheme.colorScheme.background.primary // ItemDetailsTopBar.kt:127 (textInvert equivalente)
-    val isAliasItem = (state.viewState as? VaultItemState.ViewState.Content)?.type == null && false // DESVIACION: VaultItemState no expone categoria Alias en este modulo.
-
-    BitwardenScaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
-            .testTag(tag = ScreenTags.VAULT_ITEM),
-        topBar = {
-            BitwardenTopAppBar(
-                title = "",
-                scrollBehavior = scrollBehavior,
-                navigationIcon = rememberVectorPainter(id = BitwardenDrawable.ic_close),
-                navigationIconContentDescription = stringResource(id = BitwardenString.close),
-                onNavigationIconClick = {
-                    viewModel.trySendAction(VaultItemAction.Common.CloseClick)
-                },
-                actions = {
-                    Row(
-                        modifier = Modifier
-                            .height(48.dp) // ItemDetailsTopBar.kt:85
-                            .padding(horizontal = 12.dp, vertical = 4.dp), // ItemDetailsTopBar.kt:86-89; PassDimens.kt:51, 53
-                        horizontalArrangement = Arrangement.spacedBy(4.dp), // ItemDetailsTopBar.kt:90; PassDimens.kt:51
-                        verticalAlignment = Alignment.CenterVertically, // ItemDetailsTopBar.kt:91
-                    ) {
-                        Button(
-                            onClick = { viewModel.trySendAction(VaultItemAction.Common.EditClick) },
-                            shape = CircleShape, // ItemDetailsTopBar.kt:137 (LoadingCircleButton)
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = majorPrimaryColor, // ItemDetailsTopBar.kt:95, 131, 139
-                                contentColor = textInvertColor, // ItemDetailsTopBar.kt:127, 131, 145, 152
-                            ),
-                            modifier = Modifier.testTag(tag = "ClaveEditButton"),
-                        ) {
-                            Icon(
-                                painter = painterResource(id = BitwardenDrawable.ic_pencil), // ItemDetailsTopBar.kt:150
-                                contentDescription = null,
-                                tint = textInvertColor, // ItemDetailsTopBar.kt:152
-                            )
-                            Text(
-                                text = stringResource(id = BitwardenString.edit), // ItemDetailsTopBar.kt:143
-                                style = BitwardenTheme.typography.labelLarge, // ItemDetailsTopBar.kt:144 (defaultSmallNorm equivalente)
-                                color = textInvertColor, // ItemDetailsTopBar.kt:145
-                                modifier = Modifier.padding(start = 4.dp),
-                            )
-                        }
-
-                        if (!isAliasItem) { // ItemDetailsTopBar.kt:167
-                            IconButton(
-                                onClick = {
-                                    viewModel.trySendAction(
-                                        VaultItemAction.Common.MoveToOrganizationClick,
-                                    )
-                                },
-                                modifier = Modifier
-                                    .size(40.dp) // CircleIconButton.kt:57-80
-                                    .clip(CircleShape)
-                                    .background(minorPrimaryColor),
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = BitwardenDrawable.ic_share_small),
-                                    contentDescription = stringResource(id = BitwardenString.share),
-                                    tint = majorSecondaryColor,
-                                )
-                            }
-                        }
-
-                        if (state.canRestore) {
-                            BitwardenTextButton(
-                                label = stringResource(id = BitwardenString.restore),
-                                onClick = {
-                                    viewModel.trySendAction(
-                                        VaultItemAction.Common.RestoreVaultItemClick,
-                                    )
-                                },
-                                modifier = Modifier.testTag("RestoreButton"),
-                            )
-                        }
-
-                        BitwardenOverflowActionItem(
-                            menuItemDataList = persistentListOfNotNull(
-                                OverflowMenuItemData(
-                                    text = stringResource(id = BitwardenString.attachments),
-                                    onClick = {
-                                        viewModel.trySendAction(
-                                            VaultItemAction.Common.AttachmentsClick,
-                                        )
-                                    },
-                                ),
-                                OverflowMenuItemData(
-                                    text = stringResource(id = BitwardenString.clone),
-                                    onClick = {
-                                        viewModel.trySendAction(VaultItemAction.Common.CloneClick)
-                                    },
-                                )
-                                    .takeUnless { state.isCipherInCollection },
-                                OverflowMenuItemData(
-                                    text = stringResource(
-                                        id = vfo1Foundation(
-                                            new = BitwardenString.move,
-                                            old = BitwardenString.move_to_organization,
-                                        ),
-                                    ),
-                                    onClick = {
-                                        viewModel.trySendAction(
-                                            VaultItemAction.Common.MoveToOrganizationClick,
-                                        )
-                                    },
-                                )
-                                    .takeUnless {
-                                        state.isCipherInCollection ||
-                                            !state.hasOrganizations
-                                    },
-                                OverflowMenuItemData(
-                                    text = stringResource(
-                                        id = vfo1Foundation(
-                                            new = BitwardenString.shared_folders,
-                                            old = BitwardenString.collections,
-                                        ),
-                                    ),
-                                    onClick = {
-                                        viewModel.trySendAction(
-                                            VaultItemAction.Common.CollectionsClick,
-                                        )
-                                    },
-                                )
-                                    .takeIf {
-                                        state.isCipherInCollection &&
-                                            state.canAssignToCollections
-                                    },
-                                OverflowMenuItemData(
-                                    text = stringResource(id = BitwardenString.archive_verb),
-                                    onClick = {
-                                        viewModel.trySendAction(VaultItemAction.Common.ArchiveClick)
-                                    },
-                                )
-                                    .takeIf { state.displayArchiveButton },
-                                OverflowMenuItemData(
-                                    text = stringResource(id = BitwardenString.unarchive),
-                                    onClick = {
-                                        viewModel.trySendAction(VaultItemAction.Common.UnarchiveClick)
-                                    },
-                                )
-                                    .takeIf { state.displayUnarchiveButton },
-                                OverflowMenuItemData(
-                                    text = stringResource(id = BitwardenString.delete),
-                                    onClick = {
-                                        viewModel.trySendAction(VaultItemAction.Common.DeleteClick)
-                                    },
-                                )
-                                    .takeIf { state.canDelete },
-                            ),
-                            modifier = Modifier
-                                .size(40.dp) // ItemDetailsTopBar.kt:191; CircleIconButton.kt:57-80
-                                .clip(CircleShape)
-                                .background(minorPrimaryColor), // ItemDetailsTopBar.kt:110, 192
-                        )
-                    }
-                },
-                modifier = Modifier.background(detailBackgroundColor), // ItemDetailsTopBar.kt:69
-            )
-        },
-        floatingActionButton = {
-            AnimatedVisibility(
-                visible = false,
-                enter = scaleIn(),
-                exit = scaleOut(),
-            ) {
-                BitwardenFloatingActionButton(
-                    onClick = { viewModel.trySendAction(VaultItemAction.Common.EditClick) },
-                    painter = rememberVectorPainter(id = BitwardenDrawable.ic_pencil),
-                    contentDescription = stringResource(id = BitwardenString.edit_item),
-                    modifier = Modifier
-                        .testTag(tag = "EditItemButton")
-                        .padding(bottom = 16.dp),
-                )
-            }
-        },
-        snackbarHost = {
-            BitwardenSnackbarHost(bitwardenHostState = snackbarHostState)
-        },
-    ) {
-        VaultItemContent(
-            viewState = state.viewState,
-            modifier = Modifier
-                .fillMaxSize(),
-            vaultCommonItemTypeHandlers = remember(viewModel) {
-                VaultCommonItemTypeHandlers.create(viewModel = viewModel)
-            },
-            vaultLoginItemTypeHandlers = remember(viewModel) {
-                VaultLoginItemTypeHandlers.create(viewModel = viewModel)
-            },
-            vaultCardItemTypeHandlers = remember(viewModel) {
-                VaultCardItemTypeHandlers.create(viewModel = viewModel)
-            },
-            vaultSshKeyItemTypeHandlers = remember(viewModel) {
-                VaultSshKeyItemTypeHandlers.create(viewModel = viewModel)
-            },
-            vaultIdentityItemTypeHandlers = remember(viewModel) {
-                VaultIdentityItemTypeHandlers.create(viewModel = viewModel)
-            },
-            vaultBankAccountItemTypeHandlers = remember(viewModel) {
-                VaultBankAccountItemTypeHandlers.create(viewModel = viewModel)
-            },
-            vaultDriversLicenseItemTypeHandlers = remember(viewModel) {
-                VaultDriversLicenseItemTypeHandlers.create(viewModel = viewModel)
-            },
-            vaultPassportItemTypeHandlers = rememberVaultPassportItemTypeHandlers(
-                viewModel = viewModel,
-            ),
-        )
-    }
-}
-
-@Composable
-private fun VaultItemDialogs(
-    dialog: VaultItemState.DialogState?,
-    onDismissRequest: () -> Unit,
-    onConfirmDeleteClick: () -> Unit,
-    onConfirmCloneWithoutFido2Credential: () -> Unit,
-    onConfirmRestoreAction: () -> Unit,
-    onUpgradeToPremiumClick: () -> Unit,
-) {
-    when (dialog) {
-        is VaultItemState.DialogState.RequiresPremium -> {
-            PremiumRequiredDialog(
-                message = dialog.message(),
-                isInAppUpgradeAvailable = dialog.isInAppUpgradeAvailable,
-                onUpgradeToPremiumClick = onUpgradeToPremiumClick,
-                onDismissRequest = onDismissRequest,
-            )
-        }
-
-        is VaultItemState.DialogState.Generic -> BitwardenBasicDialog(
-            title = null,
-            message = dialog.message(),
-            throwable = dialog.error,
-            onDismissRequest = onDismissRequest,
-        )
-
-        is VaultItemState.DialogState.Loading -> BitwardenLoadingDialog(
-            text = dialog.message(),
-        )
-
-        is VaultItemState.DialogState.DeleteConfirmationPrompt -> {
-            BitwardenTwoButtonDialog(
-                title = stringResource(id = BitwardenString.delete),
-                message = dialog.message.invoke(),
-                confirmButtonText = stringResource(id = BitwardenString.okay),
-                dismissButtonText = stringResource(id = BitwardenString.cancel),
-                onConfirmClick = onConfirmDeleteClick,
-                onDismissClick = onDismissRequest,
-                onDismissRequest = onDismissRequest,
-            )
-        }
-
-        is VaultItemState.DialogState.Fido2CredentialCannotBeCopiedConfirmationPrompt -> {
-            BitwardenTwoButtonDialog(
-                title = stringResource(id = BitwardenString.passkey_will_not_be_copied),
-                message = dialog.message.invoke(),
-                confirmButtonText = stringResource(id = BitwardenString.yes),
-                dismissButtonText = stringResource(id = BitwardenString.no),
-                onConfirmClick = onConfirmCloneWithoutFido2Credential,
-                onDismissClick = onDismissRequest,
-                onDismissRequest = onDismissRequest,
-            )
-        }
-
-        VaultItemState.DialogState.RestoreItemDialog -> BitwardenTwoButtonDialog(
-            title = stringResource(id = BitwardenString.restore),
-            message = stringResource(id = BitwardenString.do_you_really_want_to_restore_cipher),
-            confirmButtonText = stringResource(id = BitwardenString.okay),
-            dismissButtonText = stringResource(id = BitwardenString.cancel),
-            onConfirmClick = onConfirmRestoreAction,
-            onDismissClick = onDismissRequest,
-            onDismissRequest = onDismissRequest,
-        )
-
-        null -> Unit
-    }
-}
-
-@Suppress("LongMethod")
-@Composable
-private fun VaultItemContent(
-    viewState: VaultItemState.ViewState,
-    vaultCommonItemTypeHandlers: VaultCommonItemTypeHandlers,
-    vaultLoginItemTypeHandlers: VaultLoginItemTypeHandlers,
-    vaultCardItemTypeHandlers: VaultCardItemTypeHandlers,
-    vaultSshKeyItemTypeHandlers: VaultSshKeyItemTypeHandlers,
-    vaultIdentityItemTypeHandlers: VaultIdentityItemTypeHandlers,
-    vaultBankAccountItemTypeHandlers: VaultBankAccountItemTypeHandlers,
-    vaultDriversLicenseItemTypeHandlers: VaultDriversLicenseItemTypeHandlers,
-    vaultPassportItemTypeHandlers: VaultPassportItemTypeHandlers,
     modifier: Modifier = Modifier,
 ) {
-    when (viewState) {
-        is VaultItemState.ViewState.Error -> BitwardenErrorContent(
-            message = viewState.message(),
-            buttonData = BitwardenButtonData(
-                label = BitwardenString.try_again.asText(),
-                onClick = vaultCommonItemTypeHandlers.onRefreshClick,
-            ),
-            modifier = modifier,
-        )
+    val selections by iconRepository.selections.collectAsState()
+    val customOverride = selections[cipherId]
+    var isPickerOpen by remember { mutableStateOf(false) }
+    var isExpanded by remember { mutableStateOf(false) }
 
-        is VaultItemState.ViewState.Content -> {
-            when (viewState.type) {
-                is VaultItemState.ViewState.Content.ItemType.Login -> {
-                    VaultItemLoginContent(
-                        commonState = viewState.common,
-                        loginItemState = viewState.type,
-                        vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
-                        vaultLoginItemTypeHandlers = vaultLoginItemTypeHandlers,
-                        modifier = modifier,
-                    )
-                }
-
-                is VaultItemState.ViewState.Content.ItemType.Card -> {
-                    VaultItemCardContent(
-                        commonState = viewState.common,
-                        cardState = viewState.type,
-                        vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
-                        vaultCardItemTypeHandlers = vaultCardItemTypeHandlers,
-                        modifier = modifier,
-                    )
-                }
-
-                is VaultItemState.ViewState.Content.ItemType.Identity -> {
-                    VaultItemIdentityContent(
-                        commonState = viewState.common,
-                        identityState = viewState.type,
-                        vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
-                        vaultIdentityItemTypeHandlers = vaultIdentityItemTypeHandlers,
-                        modifier = modifier,
-                    )
-                }
-
-                is VaultItemState.ViewState.Content.ItemType.SecureNote -> {
-                    VaultItemSecureNoteContent(
-                        commonState = viewState.common,
-                        vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
-                        modifier = modifier,
-                    )
-                }
-
-                is VaultItemState.ViewState.Content.ItemType.SshKey -> {
-                    VaultItemSshKeyContent(
-                        commonState = viewState.common,
-                        sshKeyItemState = viewState.type,
-                        vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
-                        vaultSshKeyItemTypeHandlers = vaultSshKeyItemTypeHandlers,
-                        modifier = modifier,
-                    )
-                }
-
-                is VaultItemState.ViewState.Content.ItemType.BankAccount -> {
-                    VaultItemBankAccountContent(
-                        commonState = viewState.common,
-                        bankAccountState = viewState.type,
-                        vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
-                        vaultBankAccountItemTypeHandlers = vaultBankAccountItemTypeHandlers,
-                        modifier = modifier,
-                    )
-                }
-
-                is VaultItemState.ViewState.Content.ItemType.DriversLicense -> {
-                    VaultItemDriversLicenseContent(
-                        commonState = viewState.common,
-                        driversLicenseState = viewState.type,
-                        vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
-                        vaultDriversLicenseItemTypeHandlers =
-                            vaultDriversLicenseItemTypeHandlers,
-                        modifier = modifier,
-                    )
-                }
-
-                is VaultItemState.ViewState.Content.ItemType.Passport -> {
-                    VaultItemPassportContent(
-                        commonState = viewState.common,
-                        passportState = viewState.type,
-                        vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
-                        vaultPassportItemTypeHandlers = vaultPassportItemTypeHandlers,
-                        modifier = modifier,
-                    )
-                }
-            }
+    BitwardenScaffold(
+        modifier = modifier.fillMaxSize(),
+    ) {
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+            itemHeader(
+                value = title,
+                isFavorite = isFavorite,
+                isArchived = isArchived,
+                relatedLocations = persistentListOf(),
+                iconData = iconData,
+                isExpanded = isExpanded,
+                applyIconBackground = iconData is IconData.Local,
+                customIconOverride = customOverride,
+                onIconClick = { isPickerOpen = true },
+                onExpandClick = { isExpanded = !isExpanded },
+            )
         }
+    }
 
-        VaultItemState.ViewState.Loading -> BitwardenLoadingContent(
-            modifier = modifier,
+    if (isPickerOpen) {
+        EntryIconPickerSheet(
+            hasCustomOrOverrideIcon = customOverride != null,
+            onDismiss = { isPickerOpen = false },
+            onGalleryImageSelected = { uri ->
+                iconRepository.setFromGallery(cipherId, uri)
+                isPickerOpen = false
+            },
+            onBuiltInIconSelected = { option ->
+                iconRepository.setBuiltIn(cipherId, option.key)
+                isPickerOpen = false
+            },
+            onClearIcon = {
+                iconRepository.clearForCipher(cipherId)
+                isPickerOpen = false
+            },
         )
     }
 }
