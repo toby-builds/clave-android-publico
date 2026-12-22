@@ -29,7 +29,8 @@ dependencyResolutionManagement {
             name = "GitHubPackages (Bitwarden)"
             url = uri("https://maven.pkg.github.com/bitwarden/sdk")
             credentials {
-                username = ""
+                // Clave: GitHub Packages exige un usuario no vacío; el token viaja en el password.
+                username = "x-access-token"
                 password = userProperties["gitHubToken"] as String? ?: System.getenv("GITHUB_TOKEN")
             }
         }
