@@ -1,6 +1,9 @@
 package com.x8bit.bitwarden.ui.vault.feature.item.component
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -85,58 +88,75 @@ fun LazyListScope.itemHeader(
     val folderLocations = relatedLocations
         .filterIsInstance<VaultItemLocation.Folder>()
 
+    // Clave: la boveda va en una pildora verde debajo del nombre.
+    val locationName: String? = organizationLocation?.name
+        ?: folderLocations.firstOrNull()?.name
+        ?: collectionLocations.firstOrNull()?.name
+
     item {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
                 .standardHorizontalMargin()
-                .defaultMinSize(minHeight = 60.dp)
-                .cardStyle(
-                    cardStyle = CardStyle.Top(),
-                    paddingVertical = 0.dp,
-                )
-                .padding(start = 16.dp),
+                .padding(top = 8.dp, bottom = 4.dp),
         ) {
-            ItemHeaderIcon(
-                iconData = iconData,
-                testTag = iconTestTag,
-                applyBackgroundFill = applyIconBackground,
-                modifier = Modifier.size(36.dp),
-            )
-            BitwardenTextField(
-                label = null,
-                value = value,
-                onValueChange = { },
-                readOnly = true,
-                singleLine = false,
-                actions = {
-                    Icon(
-                        painter = painterResource(
-                            id = if (isFavorite) {
-                                BitwardenDrawable.ic_favorite_full
-                            } else {
-                                BitwardenDrawable.ic_favorite_empty
-                            },
-                        ),
-                        contentDescription = stringResource(
-                            id = if (isFavorite) {
-                                BitwardenString.favorite
-                            } else {
-                                BitwardenString.unfavorite
-                            },
-                        ),
-                        modifier = Modifier.padding(all = 12.dp),
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(72.dp)
+                    .background(
+                        color = BitwardenTheme.colorScheme.background.secondary,
+                        shape = BitwardenTheme.shapes.favicon,
                     )
-                },
-                textFieldTestTag = textFieldTestTag,
-                cardStyle = null,
-                // Clave: titulo de la ficha en 28 sp negrita, como el de su app.
-                textStyle = BitwardenTheme.typography.titleMedium.copy(
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-            )
+                    .padding(8.dp),
+            ) {
+                ItemHeaderIcon(
+                    iconData = iconData,
+                    testTag = iconTestTag,
+                    applyBackgroundFill = false,
+                    modifier = Modifier.size(56.dp),
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 16.dp),
+            ) {
+                Text(
+                    text = value,
+                    style = BitwardenTheme.typography.titleMedium.copy(
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = BitwardenTheme.colorScheme.text.primary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.nullableTestTag(textFieldTestTag),
+                )
+                if (locationName != null) {
+                    Text(
+                        text = locationName,
+                        style = BitwardenTheme.typography.labelMedium,
+                        color = BitwardenTheme.colorScheme.statusBadge.success.text,
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .background(
+                                color = BitwardenTheme.colorScheme.statusBadge.success.background,
+                                shape = RoundedCornerShape(percent = 50),
+                            )
+                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                    )
+                }
+            }
+            if (isFavorite) {
+                Icon(
+                    painter = painterResource(id = BitwardenDrawable.ic_favorite_full),
+                    contentDescription = stringResource(id = BitwardenString.favorite),
+                    tint = BitwardenTheme.colorScheme.icon.primary,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
+            }
         }
     }
 
@@ -159,176 +179,6 @@ fun LazyListScope.itemHeader(
         }
     }
 
-    // When the item does not belong to an Org and is not assigned to a collection or folder we
-    // display the "No Folder" indicator.
-    if (relatedLocations.isEmpty()) {
-        item(key = "noFolder") {
-            ItemLocationListItem(
-                vectorPainter = rememberVectorPainter(BitwardenDrawable.ic_folder),
-                text = stringResource(BitwardenString.no_folder),
-                iconTestTag = "NoFolderIcon",
-                modifier = Modifier
-                    .standardHorizontalMargin()
-                    .fillMaxWidth()
-                    .animateItem()
-                    .cardStyle(
-                        cardStyle = CardStyle.Bottom,
-                        paddingVertical = 0.dp,
-                        paddingHorizontal = 16.dp,
-                    ),
-            )
-        }
-        return
-    }
-
-    // When the item is owned by an Org we display the organization name.
-    if (organizationLocation != null) {
-        item(key = "organization") {
-            ItemLocationListItem(
-                vectorPainter = rememberVectorPainter(organizationLocation.icon),
-                iconTestTag = "ItemLocationIcon",
-                text = organizationLocation.name,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .standardHorizontalMargin()
-                    .animateItem()
-                    .cardStyle(
-                        cardStyle = if (relatedLocations.size == 1) {
-                            CardStyle.Bottom
-                        } else {
-                            CardStyle.Middle(hasDivider = false)
-                        },
-                        paddingVertical = 0.dp,
-                        paddingHorizontal = 16.dp,
-                    ),
-            )
-        }
-    }
-
-    // When the item is assigned to a single collection and a single folder we display both the
-    // collection and folder names.
-    if (collectionLocations.size == 1 && folderLocations.size == 1) {
-        itemsIndexed(
-            items = collectionLocations + folderLocations,
-            key = { index, _ -> "locations_$index" },
-        ) { index, location ->
-            ItemLocationListItem(
-                vectorPainter = rememberVectorPainter(location.icon),
-                iconTestTag = "ItemLocationIcon",
-                text = location.name,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .standardHorizontalMargin()
-                    .animateItem()
-                    .cardStyle(
-                        cardStyle = if (index == 1) {
-                            CardStyle.Bottom
-                        } else {
-                            CardStyle.Middle(hasDivider = false)
-                        },
-                        paddingVertical = 0.dp,
-                        paddingHorizontal = 16.dp,
-                    ),
-            )
-        }
-        return
-    }
-
-    // When the item is assigned to a single folder and not a collection we display the folder name.
-    if (folderLocations.isNotEmpty() && collectionLocations.isEmpty()) {
-        val folderLocation = folderLocations.first()
-        item(key = "folder") {
-            ItemLocationListItem(
-                vectorPainter = rememberVectorPainter(folderLocation.icon),
-                iconTestTag = "ItemLocationIcon",
-                text = folderLocation.name,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .standardHorizontalMargin()
-                    .animateItem()
-                    .cardStyle(
-                        cardStyle = CardStyle.Bottom,
-                        paddingVertical = 0.dp,
-                        paddingHorizontal = 16.dp,
-                    ),
-            )
-        }
-        return
-    }
-
-    // When the item is assigned to multiple collections we only display the first collection by
-    // default and collapse the remaining locations.
-    collectionLocations.firstOrNull()
-        ?.let {
-            item(key = "visibleCollection") {
-                ItemLocationListItem(
-                    vectorPainter = rememberVectorPainter(it.icon),
-                    iconTestTag = "ItemLocationIcon",
-                    text = if (collectionLocations.size > 1 && !isExpanded) {
-                        stringResource(BitwardenString.x_ellipses, it.name)
-                    } else {
-                        it.name
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .standardHorizontalMargin()
-                        .animateItem()
-                        .cardStyle(
-                            cardStyle = if (collectionLocations.size > 1) {
-                                CardStyle.Middle(hasDivider = false)
-                            } else {
-                                CardStyle.Bottom
-                            },
-                            paddingVertical = 0.dp,
-                            paddingHorizontal = 16.dp,
-                        ),
-                )
-            }
-        }
-
-    if (isExpanded) {
-        itemsIndexed(
-            key = { index, _ -> "expandableLocations_$index" },
-            items = collectionLocations.drop(1) + folderLocations,
-        ) { _, location ->
-            ItemLocationListItem(
-                vectorPainter = rememberVectorPainter(location.icon),
-                text = location.name,
-                iconTestTag = "ItemLocationIcon",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .standardHorizontalMargin()
-                    .animateItem()
-                    .cardStyle(
-                        cardStyle = CardStyle.Middle(hasDivider = false),
-                        paddingVertical = 0.dp,
-                        paddingHorizontal = 16.dp,
-                    ),
-            )
-        }
-    }
-
-    if (collectionLocations.size > 1) {
-        item(key = "expandableLocationsExpansionIndicator") {
-            BitwardenExpandingHeader(
-                collapsedText = stringResource(BitwardenString.show_more),
-                expandedText = stringResource(BitwardenString.show_less),
-                isExpanded = isExpanded,
-                onClick = onExpandClick,
-                showExpansionIndicator = false,
-                shape = RectangleShape,
-                insets = PaddingValues(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .standardHorizontalMargin()
-                    .animateItem()
-                    .cardStyle(
-                        cardStyle = CardStyle.Bottom,
-                        paddingVertical = 0.dp,
-                    ),
-            )
-        }
-    }
 }
 
 @Composable

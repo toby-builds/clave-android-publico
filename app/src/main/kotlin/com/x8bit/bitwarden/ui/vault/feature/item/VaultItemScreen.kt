@@ -173,6 +173,12 @@ fun VaultItemScreen(
                     viewModel.trySendAction(VaultItemAction.Common.CloseClick)
                 },
                 actions = {
+                    // Clave: "Editar" en la barra de arriba, en violeta.
+                    BitwardenTextButton(
+                        label = stringResource(id = BitwardenString.edit),
+                        onClick = { viewModel.trySendAction(VaultItemAction.Common.EditClick) },
+                        modifier = Modifier.testTag(tag = "ClaveEditButton"),
+                    )
                     if (state.canRestore) {
                         BitwardenTextButton(
                             label = stringResource(id = BitwardenString.restore),
@@ -261,7 +267,7 @@ fun VaultItemScreen(
         },
         floatingActionButton = {
             AnimatedVisibility(
-                visible = state.isFabVisible,
+                visible = false,
                 enter = scaleIn(),
                 exit = scaleOut(),
             ) {
