@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBarItem
@@ -16,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.bitwarden.ui.platform.base.util.interactiveBorder
 import com.bitwarden.ui.platform.components.badge.NotificationBadge
 import com.bitwarden.ui.platform.components.navigation.color.bitwardenNavigationBarItemColors
@@ -59,6 +61,8 @@ fun RowScope.BitwardenNavigationBarItem(
                 Icon(
                     painter = rememberVectorPainter(id = iconRes),
                     contentDescription = stringResource(id = labelRes),
+                    // Clave: icono de 28 dp, medido en su activity_vault_list.xml.
+                    modifier = Modifier.size(size = 28.dp),
                 )
             }
         },

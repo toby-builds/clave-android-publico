@@ -38,7 +38,10 @@ fun BitwardenBottomAppBar(
                 notificationCount = navigationItem.notificationCount,
                 isSelected = selectedItem == navigationItem,
                 onClick = { onClick(navigationItem) },
-                modifier = Modifier.testTag(tag = navigationItem.testTag),
+                // Clave: los cinco reparten el ancho por igual, como en su barra.
+                modifier = Modifier
+                    .weight(weight = 1f)
+                    .testTag(tag = navigationItem.testTag),
             )
         }
     }

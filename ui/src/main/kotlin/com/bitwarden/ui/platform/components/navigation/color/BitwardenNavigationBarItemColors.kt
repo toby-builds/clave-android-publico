@@ -10,11 +10,11 @@ import com.bitwarden.ui.platform.theme.BitwardenTheme
  */
 @Composable
 fun bitwardenNavigationBarItemColors(): NavigationBarItemColors = NavigationBarItemColors(
-    selectedIconColor = BitwardenTheme.colorScheme.icon.secondary,
-    unselectedIconColor = BitwardenTheme.colorScheme.icon.primary,
+    selectedIconColor = BitwardenTheme.colorScheme.text.primary,
+    unselectedIconColor = BitwardenTheme.colorScheme.text.primary,
     disabledIconColor = BitwardenTheme.colorScheme.outlineButton.foregroundDisabled,
-    selectedTextColor = BitwardenTheme.colorScheme.icon.secondary,
-    unselectedTextColor = BitwardenTheme.colorScheme.icon.primary,
+    selectedTextColor = BitwardenTheme.colorScheme.text.primary,
+    unselectedTextColor = BitwardenTheme.colorScheme.text.primary,
     disabledTextColor = BitwardenTheme.colorScheme.outlineButton.foregroundDisabled,
     selectedIndicatorColor = Color.Transparent,
 )

@@ -38,7 +38,7 @@ sealed class VaultUnlockedNavBarTab : NavigationItem, Parcelable {
      */
     @Parcelize
     data object Send : VaultUnlockedNavBarTab() {
-        override val iconRes get() = BitwardenDrawable.ic_send
+        override val iconRes get() = BitwardenDrawable.ic_nav_shield
         override val labelRes get() = BitwardenString.send
         override val rootRoute get() = VaultUnlockedNavBarGraph.Send
         override val testTag get() = "SendTab"
@@ -52,7 +52,7 @@ sealed class VaultUnlockedNavBarTab : NavigationItem, Parcelable {
     data class Vault(
         override val labelRes: Int,
     ) : VaultUnlockedNavBarTab() {
-        override val iconRes get() = BitwardenDrawable.ic_vault
+        override val iconRes get() = BitwardenDrawable.ic_nav_list
         override val rootRoute get() = VaultUnlockedNavBarGraph.Vault
         override val testTag get() = "VaultTab"
         override val notificationCount get() = 0
@@ -65,7 +65,7 @@ sealed class VaultUnlockedNavBarTab : NavigationItem, Parcelable {
     data class Settings(
         override val notificationCount: Int = 0,
     ) : VaultUnlockedNavBarTab() {
-        override val iconRes get() = BitwardenDrawable.ic_settings
+        override val iconRes get() = BitwardenDrawable.ic_nav_person
         override val labelRes get() = BitwardenString.settings
         override val rootRoute get() = VaultUnlockedNavBarGraph.Settings
         override val testTag get() = "SettingsTab"
@@ -76,7 +76,7 @@ sealed class VaultUnlockedNavBarTab : NavigationItem, Parcelable {
      */
     @Parcelize
     data object Nuevo : VaultUnlockedNavBarTab() {
-        override val iconRes get() = BitwardenDrawable.ic_plus_large
+        override val iconRes get() = BitwardenDrawable.ic_add_clave
         override val labelRes get() = BitwardenString.clave_nuevo
         override val rootRoute get() = VaultUnlockedNavBarGraph.Vault
         override val testTag get() = "ClaveNuevoTab"
@@ -88,7 +88,7 @@ sealed class VaultUnlockedNavBarTab : NavigationItem, Parcelable {
      */
     @Parcelize
     data object Categorias : VaultUnlockedNavBarTab() {
-        override val iconRes get() = BitwardenDrawable.ic_folder
+        override val iconRes get() = BitwardenDrawable.ic_nav_grid
         override val labelRes get() = BitwardenString.clave_categorias
         override val rootRoute get() = VaultUnlockedNavBarGraph.Vault
         override val testTag get() = "ClaveCategoriasTab"
