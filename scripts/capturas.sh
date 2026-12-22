@@ -67,9 +67,12 @@ python3 scripts/ui_tap.py text "Dark" || true
 sleep 5
 adb exec-out screencap -p > shots/03b-ajustes.png
 adb shell input keyevent 4 || true
+sleep 2
+adb shell input keyevent 4 || true
 sleep 3
-python3 scripts/ui_tap.py text "Vault" || python3 scripts/ui_tap.py text "Elementos" || true
-sleep 6
+# Volver a Elementos tocando el primer icono de la barra (1 de 5, barra de 56 dp).
+adb shell input tap 72 1576 || true
+sleep 8
 adb exec-out screencap -p > shots/04-lista.png
 
 # Si el servidor dijo que no, se reintenta una vez desde cero.
