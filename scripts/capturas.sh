@@ -10,6 +10,8 @@ until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1"
 sleep 15
 adb shell wm size 720x1280 || true
 adb shell wm density 320 || true
+# Clave: modo oscuro, para comparar con el video de Proton.
+adb shell cmd uimode night yes || true
 adb install -r "$APK" || exit 1
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 sleep 35
