@@ -23,9 +23,14 @@ import com.x8bit.bitwarden.ui.vault.feature.util.toOverflowActions
 import com.x8bit.bitwarden.ui.vault.feature.vault.VaultState
 import com.x8bit.bitwarden.ui.vault.feature.vault.model.VaultFilterType
 import kotlinx.collections.immutable.persistentListOf
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 private const val ANDROID_URI = "androidapp://"
 private const val IOS_URI = "iosapp://"
+
+// Clave: cuantos dias cuenta un elemento como "reciente" para ir arriba de la lista.
+private const val CLAVE_RECENT_DAYS = 7L
 
 /**
  * Transforms [VaultData] into [VaultState.ViewState] using the given [vaultFilterType].
@@ -98,6 +103,25 @@ fun VaultData.toViewState(
         val itemTypesCount: Int = CipherType.entries.size
         // Clave: la lista plana de la boveda muestra todos los elementos de la cuenta,
         // esten o no dentro de una carpeta o de una coleccion.
+        // Clave: primero lo que se creo o se modifico en los ultimos dias, lo mas nuevo arriba.
+        val recentCutoff: Instant = Instant
+            .now()
+            .minus(CLAVE_RECENT_DAYS, ChronoUnit.DAYS)
+        val recentItems = activeDecryptedCipherViews
+            .filter { it.revisionDate.isAfter(recentCutoff) }
+            .sortedByDescending { it.revisionDate }
+            .mapNotNull {
+                it.toVaultItemOrNull(
+                    hasMasterPassword = hasMasterPassword,
+                    isIconLoadingDisabled = isIconLoadingDisabled,
+                    baseIconUrl = baseIconUrl,
+                    isPremiumUser = isPremium,
+                    hasDecryptionError = false,
+                    isVfo1FoundationEnabled = isVfo1FoundationEnabled,
+                )
+            }
+        val recentItemIds: Set<String> = recentItems.map { it.id }.toSet()
+        // Clave: el resto de la lista, sin repetir los recientes, en orden alfabetico.
         val noFolderItems = activeDecryptedCipherViews
             .mapNotNull {
                 it.toVaultItemOrNull(
@@ -122,6 +146,7 @@ fun VaultData.toViewState(
                         )
                     },
             )
+            .filterNot { it.id in recentItemIds }
         // Clave: siempre se muestran, tambien con colecciones o con mas de 100 elementos.
         val shouldShowUnGroupedItems = true
         // Clave: que carpeta tiene cada elemento, para filtrar por boveda sin tocar el modelo.
@@ -203,6 +228,7 @@ fun VaultData.toViewState(
             noFolderItems = noFolderItems
                 .takeIf { shouldShowUnGroupedItems }
                 .orEmpty(),
+            recentItems = recentItems,
             folderIdByItemId = folderIdByItemId,
             collectionItems = filteredCollectionViewList
                 .filter { it.id != null }

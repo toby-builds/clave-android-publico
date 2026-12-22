@@ -29,7 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
 import com.bitwarden.ui.platform.base.util.toListItemCardStyle
 import com.bitwarden.ui.platform.components.dialog.BitwardenTwoButtonDialog
@@ -197,18 +199,84 @@ private fun LazyListScope.claveFlatSection(
     selectedFolderId: String? = null,
     customIcons: Map<String, EntryIconSelection> = emptyMap(),
 ) {
-    val base = state.favoriteItems + state.noFolderItems
-    val todos = (
-        if (selectedFolderId == null) {
-            base
-        } else {
-            base.filter { state.folderIdByItemId[it.id] == selectedFolderId }
+    val matchesFolder: (VaultState.ViewState.VaultItem) -> Boolean = { item ->
+        selectedFolderId == null || state.folderIdByItemId[item.id] == selectedFolderId
+    }
+    val favoritos = state.favoriteItems.filter(matchesFolder)
+    val favoritosIds = favoritos.map { it.id }.toSet()
+    // Clave: lo creado o modificado hace poco va arriba, lo mas nuevo primero, como en Proton.
+    val recientes = state
+        .recentItems
+        .filter(matchesFolder)
+        .filterNot { it.id in favoritosIds }
+    val recientesIds = recientes.map { it.id }.toSet()
+    // Clave: el resto sigue en orden alfabetico, sin repetir los de arriba.
+    val resto = state
+        .noFolderItems
+        .filter(matchesFolder)
+        .filterNot { it.id in favoritosIds || it.id in recientesIds }
+    if (favoritos.isEmpty() && recientes.isEmpty() && resto.isEmpty()) return
+
+    claveItems(
+        items = favoritos,
+        onVaultItemClick = onVaultItemClick,
+        onVaultItemOverflowOptionClick = onVaultItemOverflowOptionClick,
+        customIcons = customIcons,
+        keyPrefix = "fav",
+    )
+    if (recientes.isNotEmpty()) {
+        item(key = "clave_header_recientes") {
+            ClaveListHeader(label = "Recientes")
         }
-        ).distinctBy { it.id }
-    if (todos.isEmpty()) return
+        claveItems(
+            items = recientes,
+            onVaultItemClick = onVaultItemClick,
+            onVaultItemOverflowOptionClick = onVaultItemOverflowOptionClick,
+            customIcons = customIcons,
+            keyPrefix = "reciente",
+        )
+    }
+    claveItems(
+        items = resto,
+        onVaultItemClick = onVaultItemClick,
+        onVaultItemOverflowOptionClick = onVaultItemOverflowOptionClick,
+        customIcons = customIcons,
+        keyPrefix = "item",
+    )
+}
+
+/**
+ * Clave: titulo de grupo dentro de la lista, con el mismo estilo del titulo del cajon.
+ */
+@Composable
+private fun ClaveListHeader(label: String) {
+    Text(
+        text = label,
+        style = BitwardenTheme.typography.titleMedium.copy(
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .standardHorizontalMargin()
+            .padding(top = 12.dp, bottom = 4.dp),
+    )
+}
+
+private fun LazyListScope.claveItems(
+    items: List<VaultState.ViewState.VaultItem>,
+    onVaultItemClick: (VaultState.ViewState.VaultItem) -> Unit,
+    onVaultItemOverflowOptionClick: (
+        VaultState.ViewState.VaultItem,
+        ListingItemOverflowAction.VaultAction,
+    ) -> Unit,
+    customIcons: Map<String, EntryIconSelection>,
+    keyPrefix: String,
+) {
+    if (items.isEmpty()) return
     itemsIndexed(
-        items = todos,
-        key = { _, item -> "clave_item_${item.id}" },
+        items = items,
+        key = { _, item -> "clave_item_${keyPrefix}_${item.id}" },
     ) { index, item ->
         VaultEntryListItem(
             startIcon = item.startIcon,
@@ -222,7 +290,7 @@ private fun LazyListScope.claveFlatSection(
                 onVaultItemOverflowOptionClick(item, action)
             },
             customIconOverride = customIcons[item.id],
-            cardStyle = todos.toListItemCardStyle(index = index, dividerPadding = 56.dp), // DESVIACION: VaultContent.kt:221
+            cardStyle = items.toListItemCardStyle(index = index, dividerPadding = 56.dp), // DESVIACION: VaultContent.kt:221
             modifier = Modifier
                 .animateItem()
                 .fillMaxWidth()

@@ -825,7 +825,7 @@ private fun ClaveVaultDrawerRow(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .padding(end = 12.dp)
-                    .size(size = 40.dp)
+                    .size(size = 32.dp)
                     .background(
                         color = BitwardenTheme.colorScheme.background.secondary,
                         shape = CircleShape,
@@ -839,7 +839,7 @@ private fun ClaveVaultDrawerRow(
                     } else {
                         BitwardenTheme.colorScheme.icon.primary
                     },
-                    modifier = Modifier.size(size = 26.dp),
+                    modifier = Modifier.size(size = 21.dp),
                 )
             }
         }

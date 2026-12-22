@@ -74,6 +74,7 @@ import com.x8bit.bitwarden.ui.vault.feature.itemlisting.model.ListingItemOverflo
 import com.x8bit.bitwarden.ui.vault.feature.vault.VaultState.PolicyBanner
 import com.x8bit.bitwarden.ui.vault.feature.vault.model.VaultFilterData
 import com.x8bit.bitwarden.ui.vault.feature.vault.model.VaultFilterType
+import com.x8bit.bitwarden.ui.vault.components.ClaveAddItemRelay
 import com.x8bit.bitwarden.ui.vault.feature.vault.util.toAccountSummaries
 import com.x8bit.bitwarden.ui.vault.feature.vault.util.toAccountSummary
 import com.x8bit.bitwarden.ui.vault.feature.vault.util.toActiveAccountSummary
@@ -255,6 +256,15 @@ class VaultViewModel @Inject constructor(
             .userStateFlow
             .map { VaultAction.Internal.UserStateUpdateReceive(it) }
             .onEach(::sendAction)
+            .launchIn(viewModelScope)
+
+        // Clave: el "+" de la barra de abajo abre la hoja de tipos (no el formulario directo).
+        ClaveAddItemRelay
+            .events
+            .onEach {
+                ClaveAddItemRelay.consume()
+                sendAction(VaultAction.SelectAddItemType)
+            }
             .launchIn(viewModelScope)
 
         merge(
@@ -2338,6 +2348,8 @@ data class VaultState(
             val favoriteItems: List<VaultItem>,
             val folderItems: List<FolderItem>,
             val noFolderItems: List<VaultItem>,
+            // Clave: lo creado o modificado hace poco, lo mas nuevo primero (va arriba de la lista).
+            val recentItems: List<VaultItem> = emptyList(),
             // Clave: carpeta de cada elemento, para poder filtrar por boveda en la pantalla principal.
             val folderIdByItemId: Map<String, String?> = emptyMap(),
             val collectionItems: List<CollectionItem>,

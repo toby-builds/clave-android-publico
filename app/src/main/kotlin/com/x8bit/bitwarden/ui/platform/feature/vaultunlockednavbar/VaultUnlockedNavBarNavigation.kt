@@ -45,11 +45,10 @@ import com.x8bit.bitwarden.ui.tools.feature.send.addedit.navigateToAddEditSend
 import com.x8bit.bitwarden.ui.tools.feature.send.sendDestinations
 import com.x8bit.bitwarden.ui.tools.feature.send.viewsend.navigateToViewSend
 import com.x8bit.bitwarden.ui.vault.feature.addedit.navigateToVaultAddEdit
-import com.x8bit.bitwarden.ui.vault.model.VaultItemCipherType
-import com.x8bit.bitwarden.ui.vault.model.VaultAddEditType
 import com.x8bit.bitwarden.ui.vault.feature.importlogins.navigateToImportLoginsScreen
 import com.x8bit.bitwarden.ui.vault.feature.item.navigateToVaultItem
 import com.x8bit.bitwarden.ui.vault.feature.vault.VaultGraph
+import com.x8bit.bitwarden.ui.vault.components.ClaveAddItemRelay
 import com.x8bit.bitwarden.ui.vault.feature.vault.vaultDestinations
 
 /**
@@ -80,13 +79,10 @@ private fun VaultUnlockedNavBarNavDisplay(
     )
     VaultUnlockedNavBarScreen(
         bottomNavigationController = tabNavigationControllers,
+        // Clave: el "+" abre primero la hoja de tipos, como Proton; el formulario sale despues.
         onAddItemClick = {
-            vaultUnlockedNavigationController.navigateToVaultAddEdit(
-                route = VaultUnlockedGraph.VaultAddEditRoute(
-                    vaultAddEditType = VaultAddEditType.AddItem(),
-                    vaultItemCipherType = VaultItemCipherType.LOGIN,
-                ),
-            )
+            navigationController.navigateToTopLevelRoute(route = VaultUnlockedNavBarGraph.Vault)
+            ClaveAddItemRelay.requestAddItem()
         },
         onCategoriesClick = { vaultUnlockedNavigationController.navigateToFolders() },
     ) { onDimNavBarRequest ->
