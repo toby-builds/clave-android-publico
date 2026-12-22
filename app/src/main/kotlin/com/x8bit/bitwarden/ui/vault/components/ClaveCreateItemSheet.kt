@@ -266,6 +266,7 @@ fun ClaveCreateItemSheet(
             }
             if (!showMore) {
                 ClaveCreateOptionRow(
+                    title = "Más",
                     option = ClaveCreateOption(
                         choice = ClaveCreateChoice.Item(CreateVaultItemType.FOLDER),
                         title = "Más",
