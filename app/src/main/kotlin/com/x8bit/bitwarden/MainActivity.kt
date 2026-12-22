@@ -250,12 +250,10 @@ class MainActivity : AppCompatActivity() {
         ActivityCompat.recreate(this)
     }
 
+    @Suppress("UNUSED_PARAMETER")
     private fun updateScreenCapture(isScreenCaptureAllowed: Boolean) {
-        if (isScreenCaptureAllowed) {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        } else {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        }
+        // Clave: permitir siempre las capturas de pantalla; Toby las usa para revisar la app.
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 }
 
