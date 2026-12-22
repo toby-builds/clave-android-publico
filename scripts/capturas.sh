@@ -54,6 +54,22 @@ escribir() {
 entrar
 adb exec-out screencap -p > shots/03-entrando.png
 sleep 20
+
+# Clave: tema oscuro desde los ajustes de la app (Ajustes > Apariencia > Tema > Oscuro),
+# porque el modo noche del emulador no lo toma.
+python3 scripts/ui_tap.py text "Settings" || true
+sleep 6
+python3 scripts/ui_tap.py text "Appearance" || true
+sleep 5
+python3 scripts/ui_tap.py text "Theme" || true
+sleep 5
+python3 scripts/ui_tap.py text "Dark" || true
+sleep 5
+adb exec-out screencap -p > shots/03b-ajustes.png
+adb shell input keyevent 4 || true
+sleep 3
+python3 scripts/ui_tap.py text "Vault" || python3 scripts/ui_tap.py text "Elementos" || true
+sleep 6
 adb exec-out screencap -p > shots/04-lista.png
 
 # Si el servidor dijo que no, se reintenta una vez desde cero.
