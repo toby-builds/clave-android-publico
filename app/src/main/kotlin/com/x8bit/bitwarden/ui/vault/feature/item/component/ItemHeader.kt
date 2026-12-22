@@ -30,7 +30,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.bitwarden.ui.platform.base.util.cardStyle
 import com.bitwarden.ui.platform.base.util.nullableTestTag
 import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
@@ -129,7 +131,11 @@ fun LazyListScope.itemHeader(
                 },
                 textFieldTestTag = textFieldTestTag,
                 cardStyle = null,
-                textStyle = BitwardenTheme.typography.titleMedium,
+                // Clave: titulo de la ficha en 28 sp negrita, como el de su app.
+                textStyle = BitwardenTheme.typography.titleMedium.copy(
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
             )
         }
     }
