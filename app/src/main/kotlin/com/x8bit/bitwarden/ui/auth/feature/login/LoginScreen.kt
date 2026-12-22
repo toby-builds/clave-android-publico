@@ -278,6 +278,18 @@ private fun LoginScreenContent(
 
         Spacer(modifier = Modifier.height(height = 24.dp))
 
+        // Clave: el numero de compilacion a la vista, como le gusta a Toby.
+        Text(
+            text = "Clave " + com.x8bit.bitwarden.BuildConfig.VERSION_NAME,
+            style = BitwardenTheme.typography.bodySmall,
+            color = BitwardenTheme.colorScheme.text.secondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp)
+                .testTag("ClaveVersionLabel"),
+        )
+
         BitwardenFilledButton(
             label = stringResource(id = BitwardenString.log_in_with_master_password),
             onClick = onLoginButtonClick,

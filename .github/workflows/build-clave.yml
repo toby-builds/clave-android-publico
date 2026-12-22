@@ -67,7 +67,7 @@ jobs:
           CLAVE_KEY_ALIAS: ${{ secrets.CLAVE_KEY_ALIAS }}
           CLAVE_KEY_PASSWORD: ${{ secrets.CLAVE_KEY_PASSWORD }}
           CLAVE_VERSION_CODE: ${{ github.run_number }}
-          CLAVE_VERSION_NAME: 2026.11.0
+          CLAVE_VERSION_NAME: '2026.11.0 (${{ github.run_number }})'
           CLAVE_ABIS: ${{ inputs.abis }}
         run: |
           chmod +x ./gradlew
