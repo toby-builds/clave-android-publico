@@ -21,9 +21,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.bitwarden.ui.platform.base.util.cardStyle
 import com.bitwarden.ui.platform.base.util.nullableTestTag
 import com.bitwarden.ui.platform.base.util.orNullIfBlank
@@ -97,7 +99,7 @@ fun BitwardenListItem(
             tint = BitwardenTheme.colorScheme.icon.primary,
             modifier = Modifier
                 .nullableTestTag(tag = startIconTestTag)
-                .size(size = 24.dp),
+                .size(size = 36.dp),
         )
 
         Column(modifier = Modifier.weight(1f)) {
@@ -106,7 +108,11 @@ fun BitwardenListItem(
             ) {
                 Text(
                     text = label,
-                    style = BitwardenTheme.typography.bodyLarge,
+                    // Clave: titulo de la fila en 15 sp seminegrita, como su lista.
+                    style = BitwardenTheme.typography.bodyLarge.copy(
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
                     color = BitwardenTheme.colorScheme.text.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -128,7 +134,7 @@ fun BitwardenListItem(
             secondSupportingLabel.orNullIfBlank()?.let { secondSupportLabel ->
                 Text(
                     text = secondSupportLabel,
-                    style = BitwardenTheme.typography.bodyMedium,
+                    style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                     color = BitwardenTheme.colorScheme.text.secondary,
                     modifier = Modifier.nullableTestTag(tag = secondSupportingLabelTestTag),
                 )
@@ -137,7 +143,7 @@ fun BitwardenListItem(
             supportingLabel.orNullIfBlank()?.let { supportLabel ->
                 Text(
                     text = supportLabel,
-                    style = BitwardenTheme.typography.bodyMedium,
+                    style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                     color = BitwardenTheme.colorScheme.text.secondary,
                     modifier = Modifier.nullableTestTag(tag = supportingLabelTestTag),
                 )
