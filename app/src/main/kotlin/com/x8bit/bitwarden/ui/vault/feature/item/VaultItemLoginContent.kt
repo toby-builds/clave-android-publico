@@ -23,8 +23,8 @@ import com.bitwarden.ui.platform.base.util.toListItemCardStyle
 import com.bitwarden.ui.platform.components.button.BitwardenStandardIconButton
 import com.bitwarden.ui.platform.components.button.model.BitwardenHelpButtonData
 import com.bitwarden.ui.platform.components.field.BitwardenHiddenPasswordField
-import com.bitwarden.ui.platform.components.field.BitwardenPasswordField
-import com.bitwarden.ui.platform.components.field.BitwardenTextField
+import com.bitwarden.ui.platform.components.field.BitwardenProtonFieldRow
+import com.bitwarden.ui.platform.components.field.BitwardenProtonMaskedFieldRow
 import com.bitwarden.ui.platform.components.header.BitwardenListHeaderText
 import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.indicator.BitwardenCircularCountdownIndicator
@@ -199,12 +199,9 @@ private fun Fido2CredentialField(
     creationDate: String,
     modifier: Modifier = Modifier,
 ) {
-    BitwardenTextField(
+    BitwardenProtonFieldRow(
         label = stringResource(id = BitwardenString.passkey),
         value = creationDate,
-        onValueChange = { },
-        readOnly = true,
-        singleLine = true,
         cardStyle = CardStyle.Full,
         modifier = modifier,
     )
@@ -220,14 +217,15 @@ private fun PasswordField(
     modifier: Modifier = Modifier,
 ) {
     if (passwordData.canViewPassword) {
-        BitwardenPasswordField(
+        BitwardenProtonMaskedFieldRow(
             label = stringResource(id = BitwardenString.password),
-            value = passwordData.password,
-            showPasswordChange = { onShowPasswordClick(it) },
-            showPassword = passwordData.isVisible,
-            onValueChange = { },
-            readOnly = true,
-            singleLine = false,
+            maskedValue = "•".repeat(passwordData.password.length.coerceAtLeast(8)),
+            unmaskedValue = passwordData.password,
+            initialMasked = !passwordData.isVisible,
+            onVisibilityToggle = onShowPasswordClick,
+            cardStyle = cardStyle,
+            valueTestTag = "LoginPasswordEntry",
+            showToggleTestTag = "LoginViewPasswordButton",
             actions = {
                 BitwardenStandardIconButton(
                     vectorIconRes = BitwardenDrawable.ic_copy,
@@ -236,7 +234,6 @@ private fun PasswordField(
                     modifier = Modifier.testTag(tag = "LoginCopyPasswordButton"),
                 )
             },
-            supportingContentPadding = PaddingValues(),
             supportingContent = {
                 BitwardenClickableText(
                     label = stringResource(id = BitwardenString.check_password_for_data_breaches),
@@ -249,9 +246,6 @@ private fun PasswordField(
                         .testTag(tag = "LoginCheckPasswordButton"),
                 )
             },
-            showPasswordTestTag = "LoginViewPasswordButton",
-            passwordFieldTestTag = "LoginPasswordEntry",
-            cardStyle = cardStyle,
             modifier = modifier,
         )
     } else {
@@ -276,21 +270,19 @@ private fun TotpField(
     modifier: Modifier = Modifier,
 ) {
     if (enabled) {
-        BitwardenTextField(
+        BitwardenProtonFieldRow(
             label = stringResource(id = BitwardenString.authenticator_key),
             value = totpCodeItemData.verificationCode
                 .chunked(AUTH_CODE_SPACING_INTERVAL)
                 .joinToString(" "),
-            onValueChange = { },
-            textStyle = BitwardenTheme.typography.sensitiveInfoSmall,
-            readOnly = true,
-            singleLine = true,
-            helpData = BitwardenHelpButtonData(
-                onClick = onAuthenticatorHelpToolTipClick,
-                contentDescription = stringResource(id = BitwardenString.authenticator_key_help),
-                isExternalLink = true,
-            ),
+            cardStyle = CardStyle.Full,
+            valueTestTag = "LoginTotpEntry",
             actions = {
+                BitwardenStandardIconButton(
+                    vectorIconRes = BitwardenDrawable.ic_question_circle,
+                    contentDescription = stringResource(id = BitwardenString.authenticator_key_help),
+                    onClick = onAuthenticatorHelpToolTipClick,
+                )
                 BitwardenCircularCountdownIndicator(
                     timeLeftSeconds = totpCodeItemData.timeLeftSeconds,
                     periodSeconds = totpCodeItemData.periodSeconds,
@@ -302,20 +294,20 @@ private fun TotpField(
                     modifier = Modifier.testTag(tag = "LoginCopyTotpButton"),
                 )
             },
-            textFieldTestTag = "LoginTotpEntry",
-            cardStyle = CardStyle.Full,
             modifier = modifier,
         )
     } else {
-        BitwardenTextField(
+        BitwardenProtonFieldRow(
             label = stringResource(id = BitwardenString.authenticator_key),
             value = "",
-            helpData = BitwardenHelpButtonData(
-                onClick = onAuthenticatorHelpToolTipClick,
-                contentDescription = stringResource(id = BitwardenString.authenticator_key_help),
-                isExternalLink = true,
-            ),
-            supportingContentPadding = PaddingValues(),
+            cardStyle = CardStyle.Full,
+            actions = {
+                BitwardenStandardIconButton(
+                    vectorIconRes = BitwardenDrawable.ic_question_circle,
+                    contentDescription = stringResource(id = BitwardenString.authenticator_key_help),
+                    onClick = onAuthenticatorHelpToolTipClick,
+                )
+            },
             supportingContent = {
                 BitwardenClickableText(
                     label = stringResource(id = BitwardenString.premium_subscription_required),
@@ -328,11 +320,6 @@ private fun TotpField(
                         .testTag(tag = "TotpPremiumRequiredButton"),
                 )
             },
-            enabled = false,
-            singleLine = false,
-            onValueChange = { },
-            readOnly = true,
-            cardStyle = CardStyle.Full,
             modifier = modifier,
         )
     }
@@ -401,12 +388,12 @@ private fun UriField(
 ) {
     when (uriData) {
         is VaultItemState.ViewState.Content.ItemType.Login.UriData.Website -> {
-            BitwardenTextField(
+            BitwardenProtonFieldRow(
                 label = stringResource(id = BitwardenString.website_uri),
                 value = uriData.uri,
-                onValueChange = { },
-                readOnly = true,
-                singleLine = false,
+                isSelectable = true,
+                cardStyle = cardStyle,
+                valueTestTag = "LoginUriEntry",
                 actions = {
                     if (uriData.isLaunchable) {
                         BitwardenStandardIconButton(
@@ -428,23 +415,28 @@ private fun UriField(
                         )
                     }
                 },
-                textFieldTestTag = "LoginUriEntry",
-                cardStyle = cardStyle,
                 modifier = modifier,
             )
         }
 
         is VaultItemState.ViewState.Content.ItemType.Login.UriData.DesktopApp -> {
-            BitwardenTextField(
+            BitwardenProtonFieldRow(
                 label = stringResource(id = BitwardenString.desktop_app),
                 value = uriData.appName(),
-                onValueChange = { },
-                readOnly = true,
-                singleLine = false,
-                supportingText = stringResource(id = BitwardenString.this_pairing_cant_be_read)
-                    .takeUnless { uriData.isValid },
-                textFieldTestTag = "LoginDesktopAppEntry",
                 cardStyle = cardStyle,
+                valueTestTag = "LoginDesktopAppEntry",
+                supportingContent = uriData.takeUnless { it.isValid }?.let {
+                    {
+                        Text(
+                            text = stringResource(id = BitwardenString.this_pairing_cant_be_read),
+                            style = BitwardenTheme.typography.bodySmall,
+                            color = BitwardenTheme.colorScheme.text.secondary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 8.dp, top = 4.dp),
+                        )
+                    }
+                },
                 modifier = modifier,
             )
         }
@@ -458,12 +450,11 @@ private fun UsernameField(
     cardStyle: CardStyle,
     modifier: Modifier = Modifier,
 ) {
-    BitwardenTextField(
+    BitwardenProtonFieldRow(
         label = stringResource(id = BitwardenString.username),
         value = username,
-        onValueChange = { },
-        readOnly = true,
-        singleLine = false,
+        cardStyle = cardStyle,
+        valueTestTag = "LoginUsernameEntry",
         actions = {
             BitwardenStandardIconButton(
                 vectorIconRes = BitwardenDrawable.ic_copy,
@@ -472,8 +463,7 @@ private fun UsernameField(
                 modifier = Modifier.testTag(tag = "LoginCopyUsernameButton"),
             )
         },
-        textFieldTestTag = "LoginUsernameEntry",
-        cardStyle = cardStyle,
         modifier = modifier,
     )
 }
+

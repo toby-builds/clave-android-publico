@@ -3,10 +3,12 @@ package com.x8bit.bitwarden.ui.vault.feature.vault
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -29,16 +31,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bitwarden.ui.platform.base.util.EventsEffect
 import com.bitwarden.ui.platform.base.util.LifecycleEventEffect
 import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
-import com.bitwarden.ui.platform.components.account.BitwardenAccountActionItem
 import com.bitwarden.ui.platform.components.account.BitwardenAccountSwitcher
 import com.bitwarden.ui.platform.components.animation.AnimateNullableContentVisibility
 import com.bitwarden.ui.platform.components.appbar.BitwardenMediumTopAppBar
 import com.bitwarden.ui.platform.components.appbar.action.BitwardenOverflowActionItem
-import com.bitwarden.ui.platform.components.appbar.action.BitwardenSearchActionItem
 import com.bitwarden.ui.platform.components.appbar.model.OverflowMenuItemData
 import com.bitwarden.ui.platform.components.appbar.model.TopAppBarDividerStyle
 import com.bitwarden.ui.platform.components.button.BitwardenTextButton
-import com.bitwarden.ui.platform.components.button.model.BitwardenButtonData
 import com.bitwarden.ui.platform.components.card.actionCardExitAnimation
 import com.bitwarden.ui.platform.components.content.BitwardenErrorContent
 import com.bitwarden.ui.platform.components.content.BitwardenLoadingContent
@@ -73,10 +72,10 @@ import com.x8bit.bitwarden.ui.vault.components.model.CreateVaultItemType
 import com.x8bit.bitwarden.ui.vault.feature.vault.handlers.VaultHandlers
 import com.x8bit.bitwarden.ui.vault.model.VaultAddEditType
 import com.x8bit.bitwarden.ui.vault.model.VaultItemListingType
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
+import com.bitwarden.ui.platform.components.button.model.BitwardenButtonData
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val APP_REVIEW_DELAY = 3000L
@@ -227,28 +226,26 @@ private fun VaultScreenScaffold(
         canScroll = { !accountMenuVisible },
     )
 
-    // Dynamic dialogs
     VaultDialogs(dialogState = state.dialog, vaultHandlers = vaultHandlers)
     BitwardenScaffold(
         topBar = {
             BitwardenMediumTopAppBar(
-                title = "Todos los elementos",
+                title = "Todos los elementos", // HomeContent.kt:190-191 (equivalente AllVaults de Clave)
                 scrollBehavior = scrollBehavior,
                 dividerStyle = state
                     .vaultFilterDataWithFilter
-                    ?.let { TopAppBarDividerStyle.STATIC }
-                    ?: TopAppBarDividerStyle.ON_SCROLL,
+                    ?.let { TopAppBarDividerStyle.STATIC } // HomeContent.kt:238-240
+                    ?: TopAppBarDividerStyle.ON_SCROLL, // HomeContent.kt:240
                 actions = {
-                    // Clave: "Crear" en violeta, como en su app.
-                    BitwardenTextButton(
+                    BitwardenTextButton( // DESVIACION: accion "Crear" de Clave (VaultScreen.kt:243-250)
                         label = "Crear",
                         onClick = {
                             vaultHandlers.addItemClickAction(CreateVaultItemType.LOGIN)
                         },
-                        contentColor = BitwardenTheme.colorScheme.text.interaction,
+                        contentColor = BitwardenTheme.colorScheme.text.interaction, // DESVIACION: token de Clave
                         modifier = Modifier.testTag(tag = "ClaveCreateButton"),
                     )
-                    BitwardenOverflowActionItem(
+                    BitwardenOverflowActionItem( // HomeContent.kt:564-569 (ThreeDotsMenuButton adaptado a Clave)
                         menuItemDataList = persistentListOf(
                             OverflowMenuItemData(
                                 text = stringResource(id = BitwardenString.sync),
@@ -275,8 +272,6 @@ private fun VaultScreenScaffold(
                 )
             }
             if (state.flightRecorderSnackBar == null) {
-                // We don't want additional animations from the Animated Visibility and we only
-                // want this displayed if the flight recorder snackbar is not set.
                 BitwardenSnackbarHost(
                     bitwardenHostState = snackbarHostState,
                 )
@@ -311,6 +306,8 @@ private fun VaultScreenScaffold(
         },
         pullToRefreshState = pullToRefreshState,
         modifier = Modifier
+            .background(BitwardenTheme.colorScheme.background.primary) // HomeScreen.kt:897 (backgroundStrong equivalente)
+            .statusBarsPadding() // HomeContent.kt:142
             .nestedScroll(scrollBehavior.nestedScrollConnection)
             .testTag(tag = ScreenTags.VAULT),
     ) {
@@ -341,8 +338,8 @@ private fun VaultScreenScaffold(
                             vaultHandlers = vaultHandlers,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .standardHorizontalMargin()
-                                .padding(top = 12.dp),
+                                .standardHorizontalMargin() // HomeEmptyContent.kt:77-101 equivalente
+                                .padding(top = 12.dp), // DESVIACION: VaultScreen.kt:345 (Spacing.mediumSmall equivalente)
                         )
                     }
                     VaultNoItems(
@@ -492,3 +489,4 @@ private fun VaultDialogs(
         null -> Unit
     }
 }
+

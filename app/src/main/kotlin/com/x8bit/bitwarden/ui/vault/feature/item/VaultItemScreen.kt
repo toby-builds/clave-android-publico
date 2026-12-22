@@ -3,16 +3,32 @@ package com.x8bit.bitwarden.ui.vault.feature.item
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -39,6 +55,7 @@ import com.bitwarden.ui.platform.composition.LocalIntentManager
 import com.bitwarden.ui.platform.manager.IntentManager
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
+import com.bitwarden.ui.platform.theme.BitwardenTheme
 import com.bitwarden.ui.util.asText
 import com.x8bit.bitwarden.ui.platform.composition.util.vfo1Foundation
 import com.x8bit.bitwarden.ui.platform.feature.vaultunlocked.VaultUnlockedGraph
@@ -157,7 +174,23 @@ fun VaultItemScreen(
         },
     )
 
+    val isDarkTheme = isSystemInDarkTheme()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    val detailBackgroundColor = BitwardenTheme.colorScheme.background.primary // ItemDetailsTopBar.kt:69 (itemDetailBackground equivalente)
+    val minorPrimaryColor = BitwardenTheme.colorScheme.background.secondary // ItemDetailsTopBar.kt:77, 110 (minorPrimary equivalente)
+    val majorPrimaryColor = if (isDarkTheme) {
+        Color(0xFF7777F8) // ItemDetailsTopBar.kt:95; PassColors.kt:118 (majorPrimary oscuro)
+    } else {
+        Color(0xFFA792FF) // ItemDetailsTopBar.kt:95; PassColors.kt:204 (majorPrimary claro)
+    }
+    val majorSecondaryColor = if (isDarkTheme) {
+        Color(0xFF9292F9) // ItemDetailsTopBar.kt:78, 111; PassColors.kt:117 (majorSecondary oscuro)
+    } else {
+        Color(0xFF6243E6) // ItemDetailsTopBar.kt:78, 111; PassColors.kt:203 (majorSecondary claro)
+    }
+    val textInvertColor = BitwardenTheme.colorScheme.background.primary // ItemDetailsTopBar.kt:127 (textInvert equivalente)
+    val isAliasItem = (state.viewState as? VaultItemState.ViewState.Content)?.type == null && false // DESVIACION: VaultItemState no expone categoria Alias en este modulo.
+
     BitwardenScaffold(
         modifier = Modifier
             .fillMaxSize()
@@ -173,96 +206,148 @@ fun VaultItemScreen(
                     viewModel.trySendAction(VaultItemAction.Common.CloseClick)
                 },
                 actions = {
-                    // Clave: "Editar" en la barra de arriba, en violeta.
-                    BitwardenTextButton(
-                        label = stringResource(id = BitwardenString.edit),
-                        onClick = { viewModel.trySendAction(VaultItemAction.Common.EditClick) },
-                        modifier = Modifier.testTag(tag = "ClaveEditButton"),
-                    )
-                    if (state.canRestore) {
-                        BitwardenTextButton(
-                            label = stringResource(id = BitwardenString.restore),
-                            onClick = {
-                                viewModel.trySendAction(
-                                    VaultItemAction.Common.RestoreVaultItemClick,
-                                )
-                            },
-                            modifier = Modifier.testTag("RestoreButton"),
-                        )
-                    }
-                    BitwardenOverflowActionItem(
-                        menuItemDataList = persistentListOfNotNull(
-                            OverflowMenuItemData(
-                                text = stringResource(id = BitwardenString.attachments),
-                                onClick = {
-                                    viewModel.trySendAction(
-                                        VaultItemAction.Common.AttachmentsClick,
-                                    )
-                                },
+                    Row(
+                        modifier = Modifier
+                            .height(48.dp) // ItemDetailsTopBar.kt:85
+                            .padding(horizontal = 12.dp, vertical = 4.dp), // ItemDetailsTopBar.kt:86-89; PassDimens.kt:51, 53
+                        horizontalArrangement = Arrangement.spacedBy(4.dp), // ItemDetailsTopBar.kt:90; PassDimens.kt:51
+                        verticalAlignment = Alignment.CenterVertically, // ItemDetailsTopBar.kt:91
+                    ) {
+                        Button(
+                            onClick = { viewModel.trySendAction(VaultItemAction.Common.EditClick) },
+                            shape = CircleShape, // ItemDetailsTopBar.kt:137 (LoadingCircleButton)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = majorPrimaryColor, // ItemDetailsTopBar.kt:95, 131, 139
+                                contentColor = textInvertColor, // ItemDetailsTopBar.kt:127, 131, 145, 152
                             ),
-                            OverflowMenuItemData(
-                                text = stringResource(id = BitwardenString.clone),
-                                onClick = {
-                                    viewModel.trySendAction(VaultItemAction.Common.CloneClick)
-                                },
+                            modifier = Modifier.testTag(tag = "ClaveEditButton"),
+                        ) {
+                            Icon(
+                                painter = painterResource(id = BitwardenDrawable.ic_pencil), // ItemDetailsTopBar.kt:150
+                                contentDescription = null,
+                                tint = textInvertColor, // ItemDetailsTopBar.kt:152
                             )
-                                .takeUnless { state.isCipherInCollection },
-                            OverflowMenuItemData(
-                                text = stringResource(
-                                    id = vfo1Foundation(
-                                        new = BitwardenString.move,
-                                        old = BitwardenString.move_to_organization,
-                                    ),
-                                ),
+                            Text(
+                                text = stringResource(id = BitwardenString.edit), // ItemDetailsTopBar.kt:143
+                                style = BitwardenTheme.typography.labelLarge, // ItemDetailsTopBar.kt:144 (defaultSmallNorm equivalente)
+                                color = textInvertColor, // ItemDetailsTopBar.kt:145
+                                modifier = Modifier.padding(start = 4.dp),
+                            )
+                        }
+
+                        if (!isAliasItem) { // ItemDetailsTopBar.kt:167
+                            IconButton(
                                 onClick = {
                                     viewModel.trySendAction(
                                         VaultItemAction.Common.MoveToOrganizationClick,
                                     )
                                 },
-                            )
-                                .takeUnless {
-                                    state.isCipherInCollection ||
-                                        !state.hasOrganizations
+                                modifier = Modifier
+                                    .size(40.dp) // CircleIconButton.kt:57-80
+                                    .clip(CircleShape)
+                                    .background(minorPrimaryColor),
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = BitwardenDrawable.ic_share),
+                                    contentDescription = stringResource(id = BitwardenString.share),
+                                    tint = majorSecondaryColor,
+                                )
+                            }
+                        }
+
+                        if (state.canRestore) {
+                            BitwardenTextButton(
+                                label = stringResource(id = BitwardenString.restore),
+                                onClick = {
+                                    viewModel.trySendAction(
+                                        VaultItemAction.Common.RestoreVaultItemClick,
+                                    )
                                 },
-                            OverflowMenuItemData(
-                                text = stringResource(
-                                    id = vfo1Foundation(
-                                        new = BitwardenString.shared_folders,
-                                        old = BitwardenString.collections,
-                                    ),
+                                modifier = Modifier.testTag("RestoreButton"),
+                            )
+                        }
+
+                        BitwardenOverflowActionItem(
+                            menuItemDataList = persistentListOfNotNull(
+                                OverflowMenuItemData(
+                                    text = stringResource(id = BitwardenString.attachments),
+                                    onClick = {
+                                        viewModel.trySendAction(
+                                            VaultItemAction.Common.AttachmentsClick,
+                                        )
+                                    },
                                 ),
-                                onClick = {
-                                    viewModel.trySendAction(VaultItemAction.Common.CollectionsClick)
-                                },
-                            )
-                                .takeIf {
-                                    state.isCipherInCollection &&
-                                        state.canAssignToCollections
-                                },
-                            OverflowMenuItemData(
-                                text = stringResource(id = BitwardenString.archive_verb),
-                                onClick = {
-                                    viewModel.trySendAction(VaultItemAction.Common.ArchiveClick)
-                                },
-                            )
-                                .takeIf { state.displayArchiveButton },
-                            OverflowMenuItemData(
-                                text = stringResource(id = BitwardenString.unarchive),
-                                onClick = {
-                                    viewModel.trySendAction(VaultItemAction.Common.UnarchiveClick)
-                                },
-                            )
-                                .takeIf { state.displayUnarchiveButton },
-                            OverflowMenuItemData(
-                                text = stringResource(id = BitwardenString.delete),
-                                onClick = {
-                                    viewModel.trySendAction(VaultItemAction.Common.DeleteClick)
-                                },
-                            )
-                                .takeIf { state.canDelete },
-                        ),
-                    )
+                                OverflowMenuItemData(
+                                    text = stringResource(id = BitwardenString.clone),
+                                    onClick = {
+                                        viewModel.trySendAction(VaultItemAction.Common.CloneClick)
+                                    },
+                                )
+                                    .takeUnless { state.isCipherInCollection },
+                                OverflowMenuItemData(
+                                    text = stringResource(
+                                        id = vfo1Foundation(
+                                            new = BitwardenString.move,
+                                            old = BitwardenString.move_to_organization,
+                                        ),
+                                    ),
+                                    onClick = {
+                                        viewModel.trySendAction(
+                                            VaultItemAction.Common.MoveToOrganizationClick,
+                                        )
+                                    },
+                                )
+                                    .takeUnless {
+                                        state.isCipherInCollection ||
+                                            !state.hasOrganizations
+                                    },
+                                OverflowMenuItemData(
+                                    text = stringResource(
+                                        id = vfo1Foundation(
+                                            new = BitwardenString.shared_folders,
+                                            old = BitwardenString.collections,
+                                        ),
+                                    ),
+                                    onClick = {
+                                        viewModel.trySendAction(
+                                            VaultItemAction.Common.CollectionsClick,
+                                        )
+                                    },
+                                )
+                                    .takeIf {
+                                        state.isCipherInCollection &&
+                                            state.canAssignToCollections
+                                    },
+                                OverflowMenuItemData(
+                                    text = stringResource(id = BitwardenString.archive_verb),
+                                    onClick = {
+                                        viewModel.trySendAction(VaultItemAction.Common.ArchiveClick)
+                                    },
+                                )
+                                    .takeIf { state.displayArchiveButton },
+                                OverflowMenuItemData(
+                                    text = stringResource(id = BitwardenString.unarchive),
+                                    onClick = {
+                                        viewModel.trySendAction(VaultItemAction.Common.UnarchiveClick)
+                                    },
+                                )
+                                    .takeIf { state.displayUnarchiveButton },
+                                OverflowMenuItemData(
+                                    text = stringResource(id = BitwardenString.delete),
+                                    onClick = {
+                                        viewModel.trySendAction(VaultItemAction.Common.DeleteClick)
+                                    },
+                                )
+                                    .takeIf { state.canDelete },
+                            ),
+                            modifier = Modifier
+                                .size(40.dp) // ItemDetailsTopBar.kt:191; CircleIconButton.kt:57-80
+                                .clip(CircleShape)
+                                .background(minorPrimaryColor), // ItemDetailsTopBar.kt:110, 192
+                        )
+                    }
                 },
+                modifier = Modifier.background(detailBackgroundColor), // ItemDetailsTopBar.kt:69
             )
         },
         floatingActionButton = {
@@ -497,3 +582,4 @@ private fun VaultItemContent(
         )
     }
 }
+

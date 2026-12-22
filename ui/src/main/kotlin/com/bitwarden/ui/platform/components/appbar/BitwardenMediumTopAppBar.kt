@@ -14,12 +14,12 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.bitwarden.ui.platform.base.util.bottomDivider
 import com.bitwarden.ui.platform.base.util.mirrorIfRtl
 import com.bitwarden.ui.platform.base.util.scrolledContainerBottomDivider
@@ -31,21 +31,6 @@ import com.bitwarden.ui.platform.theme.BitwardenTheme
 
 /**
  * A custom Bitwarden-themed medium top app bar with support for actions.
- *
- * This app bar wraps around Material 3's [MediumTopAppBar] and customizes its appearance
- * and behavior according to the app theme.
- * It provides a title and an optional set of actions on the trailing side.
- * These actions are arranged within a custom action row tailored to the app's design requirements.
- *
- * @param title The text to be displayed as the title of the app bar.
- * @param scrollBehavior Defines the scrolling behavior of the app bar. It controls how the app bar
- * behaves in conjunction with scrolling content.
- * @param windowInsets The insets to be applied to this composable.
- * @param navigationIcon Indicates how the navigation icon should be displayed.
- * @param dividerStyle Determines how the bottom divider should be displayed.
- * @param actions A lambda containing the set of actions (usually icons or similar) to display
- * in the app bar's trailing side. This lambda extends [RowScope], allowing flexibility in
- * defining the layout of the actions.
  */
 @Composable
 fun BitwardenMediumTopAppBar(
@@ -62,7 +47,7 @@ fun BitwardenMediumTopAppBar(
         windowInsets = windowInsets,
         colors = bitwardenTopAppBarColors(),
         scrollBehavior = scrollBehavior,
-        expandedHeight = 56.dp,
+        expandedHeight = 56.dp, // DESVIACION: BitwardenMediumTopAppBar.kt:65 (SearchTopBar.kt:57 usa 16.dp + 48.dp + 16.dp)
         navigationIcon = {
             navigationIcon?.let {
                 BitwardenStandardIconButton(
@@ -78,10 +63,9 @@ fun BitwardenMediumTopAppBar(
         title = {
             Text(
                 text = title,
-                // Clave: titulo grande y en negrita, como "Todos los elementos" de su app.
                 style = BitwardenTheme.typography.headlineMedium.copy(
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp, // DESVIACION: BitwardenMediumTopAppBar.kt:83
+                    fontWeight = FontWeight.Bold, // DESVIACION: BitwardenMediumTopAppBar.kt:84
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -129,3 +113,4 @@ private fun BitwardenMediumTopAppBar_preview() {
         )
     }
 }
+

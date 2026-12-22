@@ -3,18 +3,18 @@ package com.x8bit.bitwarden.ui.vault.feature.vault
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
 import com.bitwarden.ui.platform.base.util.toListItemCardStyle
 import com.bitwarden.ui.platform.components.dialog.BitwardenTwoButtonDialog
@@ -36,13 +35,13 @@ import com.bitwarden.ui.platform.components.header.BitwardenExpandingListHeader
 import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.components.util.rememberVectorPainter
+import com.bitwarden.ui.platform.composition.util.vfo1Foundation
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.platform.theme.BitwardenTheme
 import com.x8bit.bitwarden.data.platform.repository.model.VaultSection
 import com.x8bit.bitwarden.ui.platform.components.dialog.BitwardenMasterPasswordDialog
 import com.x8bit.bitwarden.ui.platform.components.listitem.BitwardenGroupItem
-import com.x8bit.bitwarden.ui.platform.composition.util.vfo1Foundation
 import com.x8bit.bitwarden.ui.vault.feature.itemlisting.model.ListingItemOverflowAction
 import com.x8bit.bitwarden.ui.vault.feature.vault.handlers.VaultHandlers
 import kotlinx.collections.immutable.ImmutableSet
@@ -62,7 +61,6 @@ fun VaultContent(
     vaultHandlers: VaultHandlers,
     modifier: Modifier = Modifier,
 ) {
-    // Handles the master password prompt for the row click
     var masterPasswordRepromptItem by rememberSaveable {
         mutableStateOf<VaultState.ViewState.VaultItem?>(value = null)
     }
@@ -75,7 +73,7 @@ fun VaultContent(
             onDismissRequest = { masterPasswordRepromptItem = null },
         )
     }
-    // Handles the master password prompt for the overflow clicks
+
     var overflowMasterPasswordRepromptAction by rememberSaveable {
         mutableStateOf<ListingItemOverflowAction.VaultAction?>(value = null)
     }
@@ -107,7 +105,6 @@ fun VaultContent(
                 )
             }
             ?: run {
-                // If we somehow get here and there is no speed bump, then we should keep on going.
                 overflowSpeedBumpAction = null
                 vaultHandlers.overflowOptionClick(action)
             }
@@ -141,28 +138,22 @@ fun VaultContent(
         old = BitwardenString.collections,
     )
     LazyColumn(
-        modifier = modifier,
+        modifier = modifier, // ItemsList.kt:200
     ) {
-        // Clave: buscador fijo de 48 dp, como el de su app.
         item(key = "clave_search_bar") {
             ClaveSearchBar(
                 onClick = vaultHandlers.searchIconClickAction,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .standardHorizontalMargin()
-                    .padding(top = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp), // SearchTopBar.kt:56-57
             )
         }
 
-        // Clave: lista plana, de una en una, sin agrupado por tipos ni tarjetas de novedad.
         claveFlatSection(
             state = state,
             onVaultItemClick = onVaultItemClick,
             onVaultItemOverflowOptionClick = onVaultItemOverflowOptionClick,
         )
-
-
-
 
         foldersSection(
             state = state,
@@ -171,7 +162,6 @@ fun VaultContent(
             labelRes = foldersLabelRes,
         )
 
-
         collectionsSection(
             state = state,
             collapsedSections = collapsedSections,
@@ -179,17 +169,13 @@ fun VaultContent(
             labelRes = collectionsLabelRes,
         )
 
-
         item(key = "bottom_padding") {
-            Spacer(modifier = Modifier.height(height = 88.dp))
+            Spacer(modifier = Modifier.height(height = 88.dp)) // DESVIACION: VaultContent.kt:184 (espacio para barra inferior de Clave)
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
     }
 }
 
-/**
- * Adds the verification codes section to the list.
- */
 /**
  * Clave: todas las fichas de una en una, sin agrupado por tipos ni carpetas de por medio.
  */
@@ -218,268 +204,16 @@ private fun LazyListScope.claveFlatSection(
             onOverflowOptionClick = { action ->
                 onVaultItemOverflowOptionClick(item, action)
             },
-            cardStyle = todos.toListItemCardStyle(index = index, dividerPadding = 56.dp),
+            cardStyle = todos.toListItemCardStyle(index = index, dividerPadding = 56.dp), // DESVIACION: VaultContent.kt:221
             modifier = Modifier
                 .animateItem()
                 .fillMaxWidth()
                 .testTag("CipherCell")
-                .standardHorizontalMargin(),
+                .standardHorizontalMargin(), // FolderListRow.kt:62 (Spacing.medium horizontal)
         )
     }
 }
 
-private fun LazyListScope.totpSection(
-    state: VaultState.ViewState.Content,
-    collapsedSections: ImmutableSet<VaultSection>,
-    vaultHandlers: VaultHandlers,
-) {
-    if (state.totpItemsCount <= 0) return
-    expandingSectionHeader(
-        section = VaultSection.TOTP,
-        labelRes = BitwardenString.totp,
-        supportingLabel = TOTP_TYPES_COUNT.toString(),
-        collapsedSections = collapsedSections,
-        onClick = vaultHandlers.sectionHeaderClick,
-    )
-    if (VaultSection.TOTP in collapsedSections) return
-    item(key = "verification_codes_group") {
-        BitwardenGroupItem(
-            startIcon = IconData.Local(iconRes = BitwardenDrawable.ic_clock),
-            label = stringResource(id = BitwardenString.verification_codes),
-            supportingLabel = state.totpItemsCount.toString(),
-            onClick = vaultHandlers.verificationCodesClick,
-            cardStyle = CardStyle.Full,
-            modifier = Modifier
-                .animateItem()
-                .fillMaxWidth()
-                .testTag("VerificationCodesFilter")
-                .standardHorizontalMargin(),
-        )
-    }
-}
-
-/**
- * Adds the favorite items section to the list.
- */
-private fun LazyListScope.favoritesSection(
-    state: VaultState.ViewState.Content,
-    collapsedSections: ImmutableSet<VaultSection>,
-    vaultHandlers: VaultHandlers,
-    onVaultItemClick: (VaultState.ViewState.VaultItem) -> Unit,
-    onVaultItemOverflowOptionClick: (
-        VaultState.ViewState.VaultItem,
-        ListingItemOverflowAction.VaultAction,
-    ) -> Unit,
-) {
-    if (state.favoriteItems.isEmpty()) return
-    expandingSectionHeader(
-        section = VaultSection.FAVORITES,
-        labelRes = BitwardenString.favorites,
-        supportingLabel = state.favoriteItems.count().toString(),
-        collapsedSections = collapsedSections,
-        onClick = vaultHandlers.sectionHeaderClick,
-    )
-    if (VaultSection.FAVORITES in collapsedSections) return
-    itemsIndexed(
-        items = state.favoriteItems,
-        key = { _, favorite -> "favorite_${favorite.id}" },
-    ) { index, favoriteItem ->
-        VaultEntryListItem(
-            startIcon = favoriteItem.startIcon,
-            startIconTestTag = favoriteItem.startIconTestTag,
-            trailingLabelIcons = favoriteItem.extraIconList,
-            label = favoriteItem.name(),
-            supportingLabel = favoriteItem.supportingLabel?.invoke(),
-            onClick = { onVaultItemClick(favoriteItem) },
-            overflowOptions = favoriteItem.overflowOptions,
-            onOverflowOptionClick = { action ->
-                onVaultItemOverflowOptionClick(favoriteItem, action)
-            },
-            cardStyle = state
-                .favoriteItems
-                .toListItemCardStyle(index = index, dividerPadding = 56.dp),
-            modifier = Modifier
-                .animateItem()
-                .fillMaxWidth()
-                .testTag("CipherCell")
-                .standardHorizontalMargin(),
-        )
-    }
-}
-
-/**
- * Adds the item types section to the list.
- */
-@Suppress("LongMethod")
-private fun LazyListScope.typesSection(
-    state: VaultState.ViewState.Content,
-    collapsedSections: ImmutableSet<VaultSection>,
-    vaultHandlers: VaultHandlers,
-) {
-    expandingSectionHeader(
-        section = VaultSection.TYPES,
-        labelRes = BitwardenString.types,
-        supportingLabel = state.itemTypesCount.toString(),
-        collapsedSections = collapsedSections,
-        onClick = vaultHandlers.sectionHeaderClick,
-    )
-    if (VaultSection.TYPES in collapsedSections) return
-    item(key = "logins_group") {
-        BitwardenGroupItem(
-            startIcon = IconData.Local(
-                iconRes = BitwardenDrawable.ic_globe,
-                testTag = "LoginCipherIcon",
-            ),
-            label = stringResource(id = BitwardenString.type_login),
-            supportingLabel = state.loginItemsCount.toString(),
-            onClick = vaultHandlers.loginGroupClick,
-            cardStyle = CardStyle.Top(dividerPadding = 56.dp),
-            modifier = Modifier
-                .animateItem()
-                .fillMaxWidth()
-                .testTag("LoginFilter")
-                .standardHorizontalMargin(),
-        )
-    }
-
-    if (state.showCardGroup) {
-        item(key = "cards_group") {
-            BitwardenGroupItem(
-                startIcon = IconData.Local(
-                    iconRes = BitwardenDrawable.ic_payment_card,
-                    testTag = "CardCipherIcon",
-                ),
-                label = stringResource(id = BitwardenString.type_card),
-                supportingLabel = state.cardItemsCount.toString(),
-                onClick = vaultHandlers.cardGroupClick,
-                cardStyle = CardStyle.Middle(dividerPadding = 56.dp),
-                modifier = Modifier
-                    .animateItem()
-                    .fillMaxWidth()
-                    .testTag("CardFilter")
-                    .standardHorizontalMargin(),
-            )
-        }
-    }
-
-    if (state.showBankAccountGroup) {
-        item(key = "bank_accounts_group") {
-            BitwardenGroupItem(
-                startIcon = IconData.Local(
-                    iconRes = BitwardenDrawable.ic_payment_card,
-                    testTag = "BankAccountCipherIcon",
-                ),
-                label = stringResource(id = BitwardenString.type_bank_account),
-                supportingLabel = state.bankAccountItemsCount.toString(),
-                onClick = vaultHandlers.bankAccountGroupClick,
-                cardStyle = CardStyle.Middle(dividerPadding = 56.dp),
-                modifier = Modifier
-                    .animateItem()
-                    .fillMaxWidth()
-                    .testTag("BankAccountFilter")
-                    .standardHorizontalMargin(),
-            )
-        }
-    }
-
-    item(key = "identities_group") {
-        BitwardenGroupItem(
-            startIcon = IconData.Local(
-                iconRes = BitwardenDrawable.ic_id_card,
-                testTag = "IdentityCipherIcon",
-            ),
-            label = stringResource(id = BitwardenString.type_identity),
-            supportingLabel = state.identityItemsCount.toString(),
-            onClick = vaultHandlers.identityGroupClick,
-            cardStyle = CardStyle.Middle(dividerPadding = 56.dp),
-            modifier = Modifier
-                .animateItem()
-                .fillMaxWidth()
-                .testTag("IdentityFilter")
-                .standardHorizontalMargin(),
-        )
-    }
-
-    if (state.showLicenseGroup) {
-        item(key = "licenses_group") {
-            BitwardenGroupItem(
-                startIcon = IconData.Local(
-                    iconRes = BitwardenDrawable.ic_id_card,
-                    testTag = "LicenseCipherIcon",
-                ),
-                label = stringResource(id = BitwardenString.type_license),
-                supportingLabel = state.licenseItemsCount.toString(),
-                onClick = vaultHandlers.licenseGroupClick,
-                cardStyle = CardStyle.Middle(dividerPadding = 56.dp),
-                modifier = Modifier
-                    .animateItem()
-                    .fillMaxWidth()
-                    .testTag("LicenseFilter")
-                    .standardHorizontalMargin(),
-            )
-        }
-    }
-
-    if (state.showPassportGroup) {
-        item(key = "passports_group") {
-            BitwardenGroupItem(
-                startIcon = IconData.Local(
-                    iconRes = BitwardenDrawable.ic_passport,
-                    testTag = "PassportCipherIcon",
-                ),
-                label = stringResource(id = BitwardenString.type_passport),
-                supportingLabel = state.passportItemsCount.toString(),
-                onClick = vaultHandlers.passportGroupClick,
-                cardStyle = CardStyle.Middle(dividerPadding = 56.dp),
-                modifier = Modifier
-                    .animateItem()
-                    .fillMaxWidth()
-                    .testTag("PassportFilter")
-                    .standardHorizontalMargin(),
-            )
-        }
-    }
-
-    item(key = "notes_group") {
-        BitwardenGroupItem(
-            startIcon = IconData.Local(
-                iconRes = BitwardenDrawable.ic_note,
-                testTag = "SecureNoteCipherIcon",
-            ),
-            label = stringResource(id = BitwardenString.type_secure_note),
-            supportingLabel = state.secureNoteItemsCount.toString(),
-            onClick = vaultHandlers.secureNoteGroupClick,
-            cardStyle = CardStyle.Middle(dividerPadding = 56.dp),
-            modifier = Modifier
-                .animateItem()
-                .fillMaxWidth()
-                .testTag("SecureNoteFilter")
-                .standardHorizontalMargin(),
-        )
-    }
-
-    item(key = "ssh_keys_group") {
-        BitwardenGroupItem(
-            startIcon = IconData.Local(
-                iconRes = BitwardenDrawable.ic_ssh_key,
-                testTag = "SshKeyCipherIcon",
-            ),
-            label = stringResource(id = BitwardenString.type_ssh_key),
-            supportingLabel = state.sshKeyItemsCount.toString(),
-            onClick = vaultHandlers.sshKeyGroupClick,
-            cardStyle = CardStyle.Bottom,
-            modifier = Modifier
-                .animateItem()
-                .fillMaxWidth()
-                .testTag("SshKeyFilter")
-                .standardHorizontalMargin(),
-        )
-    }
-}
-
-/**
- * Adds the folders section to the list.
- */
 private fun LazyListScope.foldersSection(
     state: VaultState.ViewState.Content,
     collapsedSections: ImmutableSet<VaultSection>,
@@ -500,13 +234,13 @@ private fun LazyListScope.foldersSection(
         key = { _, folder -> "folder_${folder.id}" },
     ) { index, folder ->
         BitwardenGroupItem(
-            startIcon = IconData.Local(iconRes = BitwardenDrawable.ic_folder),
+            startIcon = IconData.Local(iconRes = BitwardenDrawable.ic_folder), // FolderListRow.kt:85 (carpeta)
             label = folder.name(),
             supportingLabel = folder.itemCount.toString(),
             onClick = { vaultHandlers.folderClick(folder) },
             cardStyle = state
                 .folderItems
-                .toListItemCardStyle(index = index, dividerPadding = 56.dp),
+                .toListItemCardStyle(index = index, dividerPadding = 56.dp), // DESVIACION: VaultContent.kt:509
             modifier = Modifier
                 .animateItem()
                 .fillMaxWidth()
@@ -516,58 +250,6 @@ private fun LazyListScope.foldersSection(
     }
 }
 
-/**
- * Adds the items without a folder section to the list.
- */
-private fun LazyListScope.noFolderSection(
-    state: VaultState.ViewState.Content,
-    collapsedSections: ImmutableSet<VaultSection>,
-    vaultHandlers: VaultHandlers,
-    onVaultItemClick: (VaultState.ViewState.VaultItem) -> Unit,
-    onVaultItemOverflowOptionClick: (
-        VaultState.ViewState.VaultItem,
-        ListingItemOverflowAction.VaultAction,
-    ) -> Unit,
-) {
-    if (state.noFolderItems.isEmpty()) return
-    expandingSectionHeader(
-        section = VaultSection.NO_FOLDER,
-        labelRes = BitwardenString.folder_none,
-        supportingLabel = state.noFolderItems.count().toString(),
-        collapsedSections = collapsedSections,
-        onClick = vaultHandlers.sectionHeaderClick,
-    )
-    if (VaultSection.NO_FOLDER in collapsedSections) return
-    itemsIndexed(
-        items = state.noFolderItems,
-        key = { _, noFolderItem -> "no_folder_${noFolderItem.id}" },
-    ) { index, noFolderItem ->
-        VaultEntryListItem(
-            startIcon = noFolderItem.startIcon,
-            startIconTestTag = noFolderItem.startIconTestTag,
-            trailingLabelIcons = noFolderItem.extraIconList,
-            label = noFolderItem.name(),
-            supportingLabel = noFolderItem.supportingLabel?.invoke(),
-            onClick = { onVaultItemClick(noFolderItem) },
-            overflowOptions = noFolderItem.overflowOptions,
-            onOverflowOptionClick = { action ->
-                onVaultItemOverflowOptionClick(noFolderItem, action)
-            },
-            cardStyle = state
-                .noFolderItems
-                .toListItemCardStyle(index = index, dividerPadding = 56.dp),
-            modifier = Modifier
-                .animateItem()
-                .fillMaxWidth()
-                .testTag("CipherCell")
-                .standardHorizontalMargin(),
-        )
-    }
-}
-
-/**
- * Adds the collections section to the list.
- */
 private fun LazyListScope.collectionsSection(
     state: VaultState.ViewState.Content,
     collapsedSections: ImmutableSet<VaultSection>,
@@ -599,7 +281,7 @@ private fun LazyListScope.collectionsSection(
             onClick = { vaultHandlers.collectionClick(collection) },
             cardStyle = state
                 .collectionItems
-                .toListItemCardStyle(index = index, dividerPadding = 56.dp),
+                .toListItemCardStyle(index = index, dividerPadding = 56.dp), // DESVIACION: VaultContent.kt:602
             modifier = Modifier
                 .animateItem()
                 .fillMaxWidth()
@@ -609,58 +291,6 @@ private fun LazyListScope.collectionsSection(
     }
 }
 
-/**
- * Adds the hidden items section to the list.
- */
-private fun LazyListScope.hiddenItemsSection(
-    state: VaultState.ViewState.Content,
-    collapsedSections: ImmutableSet<VaultSection>,
-    vaultHandlers: VaultHandlers,
-) {
-    expandingSectionHeader(
-        section = VaultSection.HIDDEN_ITEMS,
-        labelRes = BitwardenString.hidden_items,
-        supportingLabel = HIDDEN_TYPES_COUNT.toString(),
-        collapsedSections = collapsedSections,
-        onClick = vaultHandlers.sectionHeaderClick,
-    )
-    if (VaultSection.HIDDEN_ITEMS in collapsedSections) return
-    item(key = "archive_group") {
-        BitwardenGroupItem(
-            startIcon = IconData.Local(iconRes = BitwardenDrawable.ic_archive),
-            endIcon = state.archiveEndIcon?.let { IconData.Local(iconRes = it) },
-            label = stringResource(id = BitwardenString.archive_noun),
-            subLabel = state.archiveSubText?.invoke(),
-            supportingLabel = state.archivedItemsCount?.toString().orEmpty(),
-            onClick = vaultHandlers.archiveClick,
-            cardStyle = CardStyle.Top(dividerPadding = 56.dp),
-            modifier = Modifier
-                .animateItem()
-                .fillMaxWidth()
-                .testTag(tag = "ArchiveFilter")
-                .standardHorizontalMargin(),
-        )
-    }
-
-    item(key = "trash_group") {
-        BitwardenGroupItem(
-            startIcon = IconData.Local(iconRes = BitwardenDrawable.ic_trash),
-            label = stringResource(id = BitwardenString.trash),
-            supportingLabel = state.trashItemsCount.toString(),
-            onClick = vaultHandlers.trashClick,
-            cardStyle = CardStyle.Bottom,
-            modifier = Modifier
-                .animateItem()
-                .fillMaxWidth()
-                .testTag("TrashFilter")
-                .standardHorizontalMargin(),
-        )
-    }
-}
-
-/**
- * Adds an expandable header for the given vault [section] to the list.
- */
 private fun LazyListScope.expandingSectionHeader(
     section: VaultSection,
     @StringRes labelRes: Int,
@@ -683,8 +313,7 @@ private fun LazyListScope.expandingSectionHeader(
 }
 
 /**
- * Barra de busqueda fija de la boveda, medida del layout de Clave (48 dp, esquinas redondeadas,
- * icono de 20 dp y texto de 14 sp).
+ * Barra de busqueda alineada con SearchTextField.kt / SearchTopBar.kt de Proton Pass.
  */
 @Composable
 private fun ClaveSearchBar(
@@ -692,25 +321,26 @@ private fun ClaveSearchBar(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically, // SearchTextField.kt:88
+        horizontalArrangement = Arrangement.spacedBy(8.dp), // SearchTextField.kt:89
         modifier = modifier
-            .height(height = 48.dp)
-            .clip(shape = RoundedCornerShape(size = 24.dp))
-            .background(color = BitwardenTheme.colorScheme.background.tertiary)
+            .height(height = 48.dp) // SearchTextField.kt:75
+            .clip(shape = RoundedCornerShape(size = 16.dp)) // SearchTextField.kt:76
+            .background(color = BitwardenTheme.colorScheme.background.tertiary) // SearchTextField.kt:79 (searchBarBackground equivalente)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp), // SearchTextField.kt:86
     ) {
         Icon(
-            painter = rememberVectorPainter(id = BitwardenDrawable.ic_search),
+            painter = rememberVectorPainter(id = BitwardenDrawable.ic_search), // SearchTextField.kt:93
             contentDescription = null,
-            tint = BitwardenTheme.colorScheme.text.secondary,
-            modifier = Modifier.size(size = 20.dp),
+            tint = BitwardenTheme.colorScheme.text.secondary, // SearchTextField.kt:95 (textWeak equivalente)
+            modifier = Modifier.size(size = 20.dp), // DESVIACION: VaultContent.kt:707 (icono 20.dp de Clave)
         )
-        Spacer(modifier = Modifier.width(width = 8.dp))
         Text(
-            text = "Buscar en todos los elementos",
-            style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-            color = BitwardenTheme.colorScheme.text.secondary,
+            text = "Buscar en todos los elementos", // HomeContent.kt:150
+            style = BitwardenTheme.typography.bodyLarge, // SearchTextField.kt:101 (defaultNorm equivalente)
+            color = BitwardenTheme.colorScheme.text.secondary, // SearchTextField.kt:95
         )
     }
 }
+

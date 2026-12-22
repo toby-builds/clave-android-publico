@@ -16,17 +16,6 @@ import kotlinx.collections.immutable.toImmutableList
 
 /**
  * A Composable function that displays a row item for different types of vault entries.
- *
- * @param startIcon The [IconData] object used to draw the icon at the start of the item.
- * @param startIconTestTag The test tag for the [startIcon].
- * @param label The primary text label to display for the item.
- * @param supportingLabel An optional secondary text label to display beneath the primary label.
- * @param onClick The lambda to be invoked when the item is clicked.
- * @param overflowOptions List of options to display for the item.
- * @param onOverflowOptionClick The lambda to be invoked when an overflow option is clicked.
- * @param cardStyle Indicates the type of card style to be applied.
- * @param modifier An optional [Modifier] for this Composable, defaulting to an empty Modifier.
- * This allows the caller to specify things like padding, size, etc.
  */
 @Composable
 fun VaultEntryListItem(
@@ -42,12 +31,12 @@ fun VaultEntryListItem(
     supportingLabel: String? = null,
 ) {
     BitwardenListItem(
-        modifier = modifier,
-        label = label,
-        supportingLabel = supportingLabel,
-        startIcon = startIcon,
+        modifier = modifier, // ItemRow.kt:71
+        label = label, // ItemRow.kt:97
+        supportingLabel = supportingLabel, // ItemRow.kt:129
+        startIcon = startIcon, // ItemRow.kt:75
         startIconTestTag = startIconTestTag,
-        trailingLabelIcons = trailingLabelIcons,
+        trailingLabelIcons = trailingLabelIcons, // ItemRow.kt:104-111
         onClick = onClick,
         selectionDataList = overflowOptions
             .map { option ->
@@ -58,7 +47,7 @@ fun VaultEntryListItem(
                 )
             }
             .toImmutableList(),
-        cardStyle = cardStyle,
+        cardStyle = cardStyle, // DESVIACION: VaultEntryListItem.kt:61 (cardStyle de Clave)
     )
 }
 
@@ -79,3 +68,4 @@ private fun VaultEntryListItem_preview() {
         )
     }
 }
+

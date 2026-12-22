@@ -1,22 +1,27 @@
 package com.x8bit.bitwarden.ui.vault.feature.item.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,21 +31,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.vector.VectorPainter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitwarden.ui.platform.base.util.cardStyle
 import com.bitwarden.ui.platform.base.util.nullableTestTag
 import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
-import com.bitwarden.ui.platform.components.field.BitwardenTextField
-import com.bitwarden.ui.platform.components.header.BitwardenExpandingHeader
 import com.bitwarden.ui.platform.components.icon.BitwardenIcon
 import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.model.CardStyle
@@ -52,19 +55,12 @@ import com.x8bit.bitwarden.ui.vault.feature.item.model.VaultItemLocation
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
+private val ItemIconSize = 60.dp // PassItemDetailTitleRow.kt:75-76, 97-98, 118-119, 139-140, 206-207
+private val ItemIconShape = RoundedCornerShape(24.dp) // PassItemDetailTitleRow.kt:76; PassShapes.kt:48, 65-67
+private val VaultPillShape = RoundedCornerShape(24.dp) // PassItemDetailSubtitle.kt:77-80, 109
+
 /**
  * Reusable composable for displaying the cipher name, favorite status, and related locations.
- *
- * @param value The name of the cipher.
- * @param isFavorite Whether the cipher is a favorite.
- * @param isArchived Whether the cipher is archived.
- * @param relatedLocations The locations the cipher is assigned to.
- * @param iconData The icon to be displayed.
- * @param isExpanded Whether the related locations are expanded.
- * @param applyIconBackground Whether a background should be applied to the header icon.
- * @param iconTestTag The test tag for the icon.
- * @param textFieldTestTag The test tag for the name field.
- * @param onExpandClick The action to be performed when the expandable text row is clicked.
  */
 @Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList")
 fun LazyListScope.itemHeader(
@@ -88,7 +84,7 @@ fun LazyListScope.itemHeader(
     val folderLocations = relatedLocations
         .filterIsInstance<VaultItemLocation.Folder>()
 
-    // Clave: la boveda va en una pildora verde debajo del nombre.
+    // DESVIACION: Bitwarden no expone Share.Vault en ItemHeader, por lo que se conserva el fallback local "Mi caja fuerte".
     val locationName: String? = organizationLocation?.name
         ?: folderLocations.firstOrNull()?.name
         ?: collectionLocations.firstOrNull()?.name
@@ -96,67 +92,78 @@ fun LazyListScope.itemHeader(
 
     item {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically, // PassItemDetailTitleRow.kt:238-241
+            horizontalArrangement = Arrangement.spacedBy(16.dp), // PassItemDetailTitleRow.kt:241; PassDimens.kt:53
             modifier = Modifier
                 .fillMaxWidth()
                 .standardHorizontalMargin()
                 .padding(top = 8.dp, bottom = 4.dp),
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(72.dp)
-                    .background(
-                        color = BitwardenTheme.colorScheme.background.secondary,
-                        shape = BitwardenTheme.shapes.favicon,
+            OverlayPinnedBadge(
+                isShown = isFavorite, // PassItemDetailTitleRow.kt:243-252; OverlayBadge.kt:40-59
+                content = {
+                    ItemHeaderIcon(
+                        iconData = iconData,
+                        testTag = iconTestTag,
+                        applyBackgroundFill = applyIconBackground,
+                        modifier = Modifier
+                            .size(ItemIconSize)
+                            .clip(ItemIconShape),
                     )
-                    .padding(8.dp),
-            ) {
-                ItemHeaderIcon(
-                    iconData = iconData,
-                    testTag = iconTestTag,
-                    applyBackgroundFill = false,
-                    modifier = Modifier.size(56.dp),
-                )
-            }
+                },
+            )
+
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 16.dp),
+                modifier = Modifier.weight(1f), // PassItemDetailTitleRow.kt:254-256
+                verticalArrangement = Arrangement.spacedBy(8.dp), // PassItemDetailTitleRow.kt:256; PassDimens.kt:52
             ) {
+                val titleColor = if (isSystemInDarkTheme()) {
+                    Color(0xFFD1D1D4) // PassItemDetailTitle.kt:50; PassColors.kt:154; PassPalette.kt:134 (textNorm oscuro)
+                } else {
+                    Color(0xFF333333) // PassItemDetailTitle.kt:50; PassColors.kt:239; PassPalette.kt:65 (textNorm claro)
+                }
                 Text(
                     text = value,
-                    style = BitwardenTheme.typography.titleMedium.copy(
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = BitwardenTheme.colorScheme.text.primary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    fontSize = 28.sp, // PassItemDetailTitle.kt:41
+                    fontWeight = FontWeight.W700, // PassItemDetailTitle.kt:42
+                    letterSpacing = 0.03.sp, // PassItemDetailTitle.kt:43
+                    lineHeight = 34.sp, // PassItemDetailTitle.kt:44
+                    maxLines = 2, // PassItemDetailTitle.kt:35, 45-46
+                    overflow = TextOverflow.Ellipsis, // PassItemDetailTitle.kt:46
+                    color = titleColor,
                     modifier = Modifier.nullableTestTag(textFieldTestTag),
                 )
+
                 if (locationName != null) {
-                    Text(
-                        text = locationName,
-                        style = BitwardenTheme.typography.labelMedium,
-                        color = BitwardenTheme.colorScheme.statusBadge.success.text,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically, // PassItemDetailSubtitle.kt:97
+                        horizontalArrangement = Arrangement.spacedBy(4.dp), // PassItemDetailSubtitle.kt:98; PassDimens.kt:51
                         modifier = Modifier
-                            .padding(top = 6.dp)
+                            .border(
+                                width = 1.dp, // PassItemDetailSubtitle.kt:77-80
+                                color = BitwardenTheme.colorScheme.statusBadge.success.background,
+                                shape = VaultPillShape,
+                            )
+                            .clip(VaultPillShape)
                             .background(
                                 color = BitwardenTheme.colorScheme.statusBadge.success.background,
-                                shape = RoundedCornerShape(percent = 50),
+                                shape = VaultPillShape,
                             )
-                            .padding(horizontal = 12.dp, vertical = 5.dp),
-                    )
+                            .padding(horizontal = 8.dp, vertical = 4.dp), // PassItemDetailSubtitle.kt:93-96
+                    ) {
+                        Icon(
+                            painter = painterResource(id = BitwardenDrawable.ic_shield),
+                            contentDescription = null,
+                            tint = BitwardenTheme.colorScheme.statusBadge.success.text,
+                            modifier = Modifier.height(12.dp), // PassItemDetailSubtitle.kt:100-105
+                        )
+                        Text(
+                            text = locationName,
+                            style = BitwardenTheme.typography.bodyMedium, // PassItemDetailSubtitle.kt:109 (body3Norm equivalente)
+                            color = BitwardenTheme.colorScheme.statusBadge.success.text,
+                        )
+                    }
                 }
-            }
-            if (isFavorite) {
-                Icon(
-                    painter = painterResource(id = BitwardenDrawable.ic_favorite_full),
-                    contentDescription = stringResource(id = BitwardenString.favorite),
-                    tint = BitwardenTheme.colorScheme.icon.primary,
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                )
             }
         }
     }
@@ -179,7 +186,57 @@ fun LazyListScope.itemHeader(
             )
         }
     }
+}
 
+@Composable
+private fun OverlayPinnedBadge(
+    isShown: Boolean,
+    content: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier) {
+        Box(modifier = Modifier.padding(start = 0.dp, top = 6.dp, end = 6.dp, bottom = 6.dp)) { // OverlayBadge.kt:47-49
+            content()
+        }
+        AnimatedVisibility(
+            visible = isShown,
+            enter = scaleIn(),
+            exit = scaleOut(),
+            modifier = Modifier.align(Alignment.BottomEnd), // OverlayBadge.kt:50-57
+        ) {
+            CircledPinnedBadge(
+                backgroundColor = BitwardenTheme.colorScheme.statusBadge.success.text,
+                contentDescription = stringResource(id = BitwardenString.favorite),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CircledPinnedBadge(
+    backgroundColor: Color,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+) {
+    val ratio = 1f
+    Icon(
+        painter = painterResource(id = BitwardenDrawable.ic_favorite_full), // CircledBadge.kt:46, 65
+        contentDescription = contentDescription,
+        tint = BitwardenTheme.colorScheme.background.primary, // CircledBadge.kt:47, 66
+        modifier = modifier
+            .size(24.dp * ratio) // CircledBadge.kt:53
+            .border(
+                width = 2.dp * ratio, // CircledBadge.kt:54-57
+                color = BitwardenTheme.colorScheme.background.primary,
+                shape = CircleShape,
+            )
+            .padding(2.dp * ratio) // CircledBadge.kt:59
+            .background(
+                color = backgroundColor, // CircledBadge.kt:60-63
+                shape = CircleShape,
+            )
+            .padding(4.dp * ratio), // CircledBadge.kt:64; PassDimens.kt:51
+    )
 }
 
 @Composable
@@ -191,15 +248,13 @@ private fun ItemHeaderIcon(
 ) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.then(
-            if (applyBackgroundFill) {
-                Modifier.background(
-                    color = BitwardenTheme.colorScheme.illustration.fillPrimary,
-                    shape = BitwardenTheme.shapes.favicon,
-                )
+        modifier = modifier.background(
+            color = if (applyBackgroundFill) {
+                BitwardenTheme.colorScheme.illustration.fillPrimary
             } else {
-                Modifier
+                BitwardenTheme.colorScheme.background.secondary
             },
+            shape = ItemIconShape,
         ),
     ) {
         BitwardenIcon(
@@ -239,13 +294,12 @@ private fun LazyItemScope.ItemLocationListItem(
                 .size(24.dp)
                 .nullableTestTag(iconTestTag),
         )
+        Spacer(modifier = Modifier.width(16.dp))
         Text(
             text = text,
             style = BitwardenTheme.typography.bodyLarge,
             color = BitwardenTheme.colorScheme.text.secondary,
-            modifier = Modifier
-                .padding(start = 16.dp)
-                .testTag("ItemLocationText"),
+            modifier = Modifier.testTag("ItemLocationText"),
         )
     }
 }
@@ -421,3 +475,4 @@ private fun ItemHeaderFolderOnly_Preview() {
     }
 }
 //endregion Previews
+

@@ -4,11 +4,14 @@ import android.content.res.Configuration
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,7 +32,7 @@ import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.platform.theme.BitwardenTheme
 
 /**
- * No items view for the [VaultScreen].
+ * No items view for the [VaultScreen], aligned with EmptyList.kt of Proton Pass.
  */
 @Composable
 fun VaultNoItems(
@@ -42,8 +45,12 @@ fun VaultNoItems(
     headerText: String? = null,
 ) {
     Column(
-        modifier = modifier.verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .fillMaxSize() // EmptyList.kt:56
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp), // EmptyList.kt:57
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically), // EmptyList.kt:58
+        horizontalAlignment = Alignment.CenterHorizontally, // EmptyList.kt:59
     ) {
         if (policyDisablesSend) {
             BitwardenInfoCalloutCard(
@@ -54,51 +61,47 @@ fun VaultNoItems(
             )
         }
 
-        Spacer(modifier = Modifier.weight(1F))
-
         vectorRes?.let {
             Image(
-                painter = rememberVectorPainter(id = it),
+                painter = rememberVectorPainter(id = it), // EmptyList.kt:61-64
                 contentDescription = null,
                 modifier = Modifier
                     .standardHorizontalMargin()
-                    .size(100.dp),
+                    .size(100.dp), // DESVIACION: VaultNoItems.kt:65 (tamano de ilustracion en Clave)
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp)) // EmptyList.kt:65
         }
         headerText?.let {
             Text(
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center, // EmptyList.kt:70
                 text = it,
-                style = BitwardenTheme.typography.titleMedium,
-                color = BitwardenTheme.colorScheme.text.primary,
+                style = BitwardenTheme.typography.titleMedium, // EmptyList.kt:69 (headlineNorm equivalente)
+                color = BitwardenTheme.colorScheme.text.primary, // EmptyList.kt:69
                 modifier = Modifier
                     .fillMaxWidth()
                     .standardHorizontalMargin(),
             )
-            Spacer(Modifier.height(12.dp))
         }
         Text(
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Center, // EmptyList.kt:76
             text = message,
-            style = BitwardenTheme.typography.bodyMedium,
-            color = BitwardenTheme.colorScheme.text.primary,
+            style = BitwardenTheme.typography.bodyMedium, // EmptyList.kt:75 (defaultWeak equivalente)
+            color = BitwardenTheme.colorScheme.text.secondary, // EmptyList.kt:75 (textWeak equivalente)
             modifier = Modifier
                 .fillMaxWidth()
                 .standardHorizontalMargin(),
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(8.dp)) // EmptyList.kt:78
 
         BitwardenFilledButton(
-            icon = rememberVectorPainter(BitwardenDrawable.ic_plus_small),
+            icon = rememberVectorPainter(BitwardenDrawable.ic_plus_small), // DESVIACION: VaultNoItems.kt:95
             modifier = Modifier.standardHorizontalMargin(),
             onClick = addItemClickAction,
             label = buttonText,
         )
 
-        Spacer(modifier = Modifier.weight(1F))
         Spacer(modifier = Modifier.navigationBarsPadding())
     }
 }
@@ -144,3 +147,4 @@ private fun VaultNoItemsPolicyDisabled_preview() {
         }
     }
 }
+

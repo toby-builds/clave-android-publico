@@ -2,9 +2,13 @@ package com.x8bit.bitwarden.ui.platform.components.listitem
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -15,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -42,25 +45,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * A Composable function that displays a row item.
- *
- * @param label The primary text label to display for the item.
- * @param startIcon The [Painter] object used to draw the icon at the start of the item.
- * @param onClick The lambda to be invoked when the item is clicked.
- * @param selectionDataList A list of all the selection items to be displayed in the overflow
- * dialog.
- * @param cardStyle Indicates the type of card style to be applied.
- * @param modifier An optional [Modifier] for this Composable, defaulting to an empty Modifier.
- * This allows the caller to specify things like padding, size, etc.
- * @param labelTestTag The optional test tag for the [label].
- * @param optionsTestTag The optional test tag for the options button.
- * @param secondSupportingLabel An additional optional text label to display beneath the label and
- * above the optional supporting label.
- * @param secondSupportingLabelTestTag The optional test tag for the [secondSupportingLabel].
- * @param supportingLabel An optional secondary text label to display beneath the label.
- * @param supportingLabelTestTag The optional test tag for the [supportingLabel].
- * @param startIconTestTag The optional test tag for the [startIcon].
- * @param trailingLabelIcons An optional list of small icons to be displayed after the [label].
+ * A Composable function that displays a row item aligned with ItemRow.kt of Proton Pass.
  */
 @Suppress("LongMethod")
 @Composable
@@ -83,50 +68,57 @@ fun BitwardenListItem(
     var shouldShowDialog by rememberSaveable { mutableStateOf(false) }
     Row(
         modifier = modifier
-            .defaultMinSize(minHeight = 60.dp)
+            .fillMaxWidth() // ItemRow.kt:72
+            .height(IntrinsicSize.Min) // ItemRow.kt:73
             .cardStyle(
                 cardStyle = cardStyle,
                 onClick = onClick,
                 role = Role.Button,
-                paddingStart = 16.dp,
-                paddingEnd = 4.dp,
+                paddingStart = 16.dp, // FolderListRow.kt:62 (Spacing.medium)
+                paddingEnd = 4.dp, // DESVIACION: BitwardenListItem.kt:92 (espacio para boton overflow)
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp), // ItemRow.kt:78 (start = 14.dp)
     ) {
         BitwardenIcon(
-            iconData = startIcon,
-            tint = BitwardenTheme.colorScheme.icon.primary,
+            iconData = startIcon, // ItemRow.kt:75
+            tint = BitwardenTheme.colorScheme.icon.primary, // ItemRow.kt:68
             modifier = Modifier
                 .nullableTestTag(tag = startIconTestTag)
-                .size(size = 36.dp),
+                .size(size = 36.dp), // DESVIACION: BitwardenListItem.kt:102 (BoxedIcon/LoginIcon en Clave)
         )
 
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 20.dp) // ItemRow.kt:78 (end = 20.dp)
+                .fillMaxHeight(), // ItemRow.kt:79
+            verticalArrangement = Arrangement.Center, // ItemRow.kt:80
+        ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically, // ItemRow.kt:83
+                horizontalArrangement = Arrangement.spacedBy(4.dp), // ItemRow.kt:84 (Spacing.extraSmall)
             ) {
                 Text(
                     text = label,
-                    // Clave: titulo de la fila en 15 sp seminegrita, como su lista.
                     style = BitwardenTheme.typography.bodyLarge.copy(
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp, // DESVIACION: BitwardenListItem.kt:113 (ItemRow.kt:98 usa defaultNorm)
+                        fontWeight = FontWeight.SemiBold, // DESVIACION: BitwardenListItem.kt:114
                     ),
-                    color = BitwardenTheme.colorScheme.text.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    color = BitwardenTheme.colorScheme.text.primary, // ItemRow.kt:101
+                    maxLines = 1, // ItemRow.kt:100
+                    overflow = TextOverflow.Ellipsis, // ItemRow.kt:99
                     modifier = Modifier
                         .nullableTestTag(tag = labelTestTag)
-                        .weight(weight = 1f, fill = false),
+                        .weight(weight = 1f, fill = false), // ItemRow.kt:96
                 )
 
                 trailingLabelIcons.forEach { iconData ->
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(8.dp)) // DESVIACION: BitwardenListItem.kt:125
                     BitwardenIcon(
-                        iconData = iconData,
-                        tint = BitwardenTheme.colorScheme.icon.primary,
-                        modifier = Modifier.size(size = 16.dp),
+                        iconData = iconData, // ItemRow.kt:104-111
+                        tint = BitwardenTheme.colorScheme.icon.primary, // ItemRow.kt:109
+                        modifier = Modifier.size(size = 16.dp), // ItemRow.kt:106 (Spacing.medium equivalente)
                     )
                 }
             }
@@ -134,8 +126,10 @@ fun BitwardenListItem(
             secondSupportingLabel.orNullIfBlank()?.let { secondSupportLabel ->
                 Text(
                     text = secondSupportLabel,
-                    style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                    color = BitwardenTheme.colorScheme.text.secondary,
+                    style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 13.sp), // ItemRow.kt:130 (defaultSmallWeak)
+                    color = BitwardenTheme.colorScheme.text.secondary, // ItemRow.kt:130
+                    maxLines = 1, // ItemRow.kt:132
+                    overflow = TextOverflow.Ellipsis, // ItemRow.kt:131
                     modifier = Modifier.nullableTestTag(tag = secondSupportingLabelTestTag),
                 )
             }
@@ -143,8 +137,10 @@ fun BitwardenListItem(
             supportingLabel.orNullIfBlank()?.let { supportLabel ->
                 Text(
                     text = supportLabel,
-                    style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                    color = BitwardenTheme.colorScheme.text.secondary,
+                    style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 13.sp), // ItemRow.kt:130 (defaultSmallWeak)
+                    color = BitwardenTheme.colorScheme.text.secondary, // ItemRow.kt:130
+                    maxLines = 1, // ItemRow.kt:132
+                    overflow = TextOverflow.Ellipsis, // ItemRow.kt:131
                     modifier = Modifier.nullableTestTag(tag = supportingLabelTestTag),
                 )
             }
@@ -206,3 +202,4 @@ private fun BitwardenListItem_preview() {
         )
     }
 }
+
