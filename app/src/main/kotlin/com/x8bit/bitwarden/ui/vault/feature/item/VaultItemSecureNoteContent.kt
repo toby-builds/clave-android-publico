@@ -19,6 +19,7 @@ import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemCustomFields
 import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemHistory
 import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemNotes
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCommonItemTypeHandlers
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryIconSelection
 
 /**
  * The top level content UI state for the [VaultItemScreen] when viewing a secure note cipher.
@@ -27,6 +28,8 @@ import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCommonItemTypeHan
 fun VaultItemSecureNoteContent(
     commonState: VaultItemState.ViewState.Content.Common,
     vaultCommonItemTypeHandlers: VaultCommonItemTypeHandlers,
+    customIconOverride: EntryIconSelection? = null,
+    onIconClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(value = false) }
@@ -45,6 +48,8 @@ fun VaultItemSecureNoteContent(
             isExpanded = isExpanded,
             onExpandClick = { isExpanded = !isExpanded },
             applyIconBackground = commonState.iconData is IconData.Local,
+            customIconOverride = customIconOverride,
+            onIconClick = onIconClick,
         )
 
         vaultItemNotes(

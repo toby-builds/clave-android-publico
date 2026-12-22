@@ -31,6 +31,7 @@ import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemHistory
 import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemNotes
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultBankAccountItemTypeHandlers
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCommonItemTypeHandlers
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryIconSelection
 import com.x8bit.bitwarden.ui.vault.util.longName
 
 /**
@@ -43,6 +44,8 @@ fun VaultItemBankAccountContent(
     bankAccountState: VaultItemState.ViewState.Content.ItemType.BankAccount,
     vaultCommonItemTypeHandlers: VaultCommonItemTypeHandlers,
     vaultBankAccountItemTypeHandlers: VaultBankAccountItemTypeHandlers,
+    customIconOverride: EntryIconSelection? = null,
+    onIconClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(value = false) }
@@ -61,6 +64,8 @@ fun VaultItemBankAccountContent(
             isExpanded = isExpanded,
             onExpandClick = { isExpanded = !isExpanded },
             applyIconBackground = commonState.iconData is IconData.Local,
+            customIconOverride = customIconOverride,
+            onIconClick = onIconClick,
         )
         item(key = "bankAccountDetailsHeader") {
             Spacer(modifier = Modifier.height(height = 16.dp))

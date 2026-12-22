@@ -42,6 +42,7 @@ import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemHistory
 import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemNotes
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCommonItemTypeHandlers
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultLoginItemTypeHandlers
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryIconSelection
 import com.x8bit.bitwarden.ui.vault.feature.item.model.TotpCodeItemData
 import com.x8bit.bitwarden.ui.vault.feature.util.DESKTOP_APP_AUTOFILL_HELP_URL
 import kotlinx.collections.immutable.ImmutableList
@@ -58,6 +59,8 @@ fun VaultItemLoginContent(
     loginItemState: VaultItemState.ViewState.Content.ItemType.Login,
     vaultCommonItemTypeHandlers: VaultCommonItemTypeHandlers,
     vaultLoginItemTypeHandlers: VaultLoginItemTypeHandlers,
+    customIconOverride: EntryIconSelection? = null,
+    onIconClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(value = false) }
@@ -78,6 +81,8 @@ fun VaultItemLoginContent(
             isExpanded = isExpanded,
             onExpandClick = { isExpanded = !isExpanded },
             applyIconBackground = commonState.iconData is IconData.Local,
+            customIconOverride = customIconOverride,
+            onIconClick = onIconClick,
         )
         if (loginItemState.hasLoginCredentials) {
             item(key = "loginCredentialsHeader") {

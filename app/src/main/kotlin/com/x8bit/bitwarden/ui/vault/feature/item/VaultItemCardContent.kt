@@ -28,6 +28,7 @@ import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemHistory
 import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemNotes
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCardItemTypeHandlers
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCommonItemTypeHandlers
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryIconSelection
 import com.x8bit.bitwarden.ui.vault.model.VaultCardBrand
 import com.x8bit.bitwarden.ui.vault.util.shortName
 
@@ -41,6 +42,8 @@ fun VaultItemCardContent(
     cardState: VaultItemState.ViewState.Content.ItemType.Card,
     vaultCommonItemTypeHandlers: VaultCommonItemTypeHandlers,
     vaultCardItemTypeHandlers: VaultCardItemTypeHandlers,
+    customIconOverride: EntryIconSelection? = null,
+    onIconClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(value = false) }
@@ -60,6 +63,8 @@ fun VaultItemCardContent(
             isExpanded = isExpanded,
             onExpandClick = { isExpanded = !isExpanded },
             applyIconBackground = applyIconBackground,
+            customIconOverride = customIconOverride,
+            onIconClick = onIconClick,
         )
         item {
             Spacer(modifier = Modifier.height(height = 8.dp))

@@ -36,6 +36,7 @@ import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemHistory
 import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemNotes
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCommonItemTypeHandlers
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultPassportItemTypeHandlers
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryIconSelection
 import kotlinx.collections.immutable.persistentListOf
 
 /**
@@ -51,6 +52,8 @@ fun VaultItemPassportContent(
     passportState: VaultItemState.ViewState.Content.ItemType.Passport,
     vaultCommonItemTypeHandlers: VaultCommonItemTypeHandlers,
     vaultPassportItemTypeHandlers: VaultPassportItemTypeHandlers,
+    customIconOverride: EntryIconSelection? = null,
+    onIconClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(value = false) }
@@ -69,6 +72,8 @@ fun VaultItemPassportContent(
             isExpanded = isExpanded,
             onExpandClick = { isExpanded = !isExpanded },
             applyIconBackground = commonState.iconData is IconData.Local,
+            customIconOverride = customIconOverride,
+            onIconClick = onIconClick,
         )
         item(key = "passportDetailsHeader") {
             Spacer(modifier = Modifier.height(height = 16.dp))

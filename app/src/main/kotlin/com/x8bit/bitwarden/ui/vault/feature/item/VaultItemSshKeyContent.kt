@@ -29,6 +29,7 @@ import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemHistory
 import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemNotes
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCommonItemTypeHandlers
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultSshKeyItemTypeHandlers
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryIconSelection
 
 /**
  * The top level content UI state for the [VaultItemScreen] when viewing a SSH key cipher.
@@ -40,6 +41,8 @@ fun VaultItemSshKeyContent(
     sshKeyItemState: VaultItemState.ViewState.Content.ItemType.SshKey,
     vaultSshKeyItemTypeHandlers: VaultSshKeyItemTypeHandlers,
     vaultCommonItemTypeHandlers: VaultCommonItemTypeHandlers,
+    customIconOverride: EntryIconSelection? = null,
+    onIconClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(value = false) }
@@ -58,6 +61,8 @@ fun VaultItemSshKeyContent(
             isExpanded = isExpanded,
             onExpandClick = { isExpanded = !isExpanded },
             applyIconBackground = commonState.iconData is IconData.Local,
+            customIconOverride = customIconOverride,
+            onIconClick = onIconClick,
         )
 
         item(key = "privateKey") {

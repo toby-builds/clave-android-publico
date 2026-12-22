@@ -309,6 +309,8 @@ fun VaultItemScreen(
     ) {
         VaultItemContent(
             viewState = state.viewState,
+            customIconOverride = customOverride,
+            onIconClick = { isIconPickerOpen = true },
             modifier = Modifier
                 .fillMaxSize(),
             vaultCommonItemTypeHandlers = remember(viewModel) {
@@ -442,6 +444,8 @@ private fun VaultItemContent(
     vaultBankAccountItemTypeHandlers: VaultBankAccountItemTypeHandlers,
     vaultDriversLicenseItemTypeHandlers: VaultDriversLicenseItemTypeHandlers,
     vaultPassportItemTypeHandlers: VaultPassportItemTypeHandlers,
+    customIconOverride: EntryIconSelection? = null,
+    onIconClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     when (viewState) {
@@ -462,6 +466,8 @@ private fun VaultItemContent(
                         loginItemState = viewState.type,
                         vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
                         vaultLoginItemTypeHandlers = vaultLoginItemTypeHandlers,
+                        customIconOverride = customIconOverride,
+                        onIconClick = onIconClick,
                         modifier = modifier,
                     )
                 }
@@ -472,6 +478,8 @@ private fun VaultItemContent(
                         cardState = viewState.type,
                         vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
                         vaultCardItemTypeHandlers = vaultCardItemTypeHandlers,
+                        customIconOverride = customIconOverride,
+                        onIconClick = onIconClick,
                         modifier = modifier,
                     )
                 }
@@ -482,6 +490,8 @@ private fun VaultItemContent(
                         identityState = viewState.type,
                         vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
                         vaultIdentityItemTypeHandlers = vaultIdentityItemTypeHandlers,
+                        customIconOverride = customIconOverride,
+                        onIconClick = onIconClick,
                         modifier = modifier,
                     )
                 }
@@ -490,6 +500,8 @@ private fun VaultItemContent(
                     VaultItemSecureNoteContent(
                         commonState = viewState.common,
                         vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
+                        customIconOverride = customIconOverride,
+                        onIconClick = onIconClick,
                         modifier = modifier,
                     )
                 }
@@ -500,6 +512,8 @@ private fun VaultItemContent(
                         sshKeyItemState = viewState.type,
                         vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
                         vaultSshKeyItemTypeHandlers = vaultSshKeyItemTypeHandlers,
+                        customIconOverride = customIconOverride,
+                        onIconClick = onIconClick,
                         modifier = modifier,
                     )
                 }
@@ -510,6 +524,8 @@ private fun VaultItemContent(
                         bankAccountState = viewState.type,
                         vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
                         vaultBankAccountItemTypeHandlers = vaultBankAccountItemTypeHandlers,
+                        customIconOverride = customIconOverride,
+                        onIconClick = onIconClick,
                         modifier = modifier,
                     )
                 }
@@ -521,6 +537,8 @@ private fun VaultItemContent(
                         vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
                         vaultDriversLicenseItemTypeHandlers =
                             vaultDriversLicenseItemTypeHandlers,
+                        customIconOverride = customIconOverride,
+                        onIconClick = onIconClick,
                         modifier = modifier,
                     )
                 }
@@ -531,6 +549,8 @@ private fun VaultItemContent(
                         passportState = viewState.type,
                         vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
                         vaultPassportItemTypeHandlers = vaultPassportItemTypeHandlers,
+                        customIconOverride = customIconOverride,
+                        onIconClick = onIconClick,
                         modifier = modifier,
                     )
                 }

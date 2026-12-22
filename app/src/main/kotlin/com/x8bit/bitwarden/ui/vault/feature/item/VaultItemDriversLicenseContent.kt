@@ -32,6 +32,7 @@ import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemHistory
 import com.x8bit.bitwarden.ui.vault.feature.item.component.vaultItemNotes
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCommonItemTypeHandlers
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultDriversLicenseItemTypeHandlers
+import com.x8bit.bitwarden.ui.vault.feature.item.icon.EntryIconSelection
 
 /**
  * The top level content UI state for the [VaultItemScreen] when viewing a driver's license
@@ -44,6 +45,8 @@ fun VaultItemDriversLicenseContent(
     driversLicenseState: VaultItemState.ViewState.Content.ItemType.DriversLicense,
     vaultCommonItemTypeHandlers: VaultCommonItemTypeHandlers,
     vaultDriversLicenseItemTypeHandlers: VaultDriversLicenseItemTypeHandlers,
+    customIconOverride: EntryIconSelection? = null,
+    onIconClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(value = false) }
@@ -62,6 +65,8 @@ fun VaultItemDriversLicenseContent(
             isExpanded = isExpanded,
             onExpandClick = { isExpanded = !isExpanded },
             applyIconBackground = commonState.iconData is IconData.Local,
+            customIconOverride = customIconOverride,
+            onIconClick = onIconClick,
         )
         item(key = "driversLicenseDetailsHeader") {
             Spacer(modifier = Modifier.height(height = 16.dp))
