@@ -25,11 +25,11 @@ import com.x8bit.bitwarden.ui.platform.util.ScreenTags
  */
 @Composable
 fun VaultUnlockedNavBarScreen(
+    viewModel: VaultUnlockedNavBarViewModel = hiltViewModel(),
     bottomNavigationController: BottomNavigationController<VaultUnlockedNavBarGraph>,
     onAddItemClick: () -> Unit,
     onCategoriesClick: () -> Unit,
     content: @Composable (onDimNavBarRequest: (shouldDim: Boolean) -> Unit) -> Unit,
-    viewModel: VaultUnlockedNavBarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
