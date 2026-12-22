@@ -103,8 +103,10 @@ internal fun RootNavState.toRoute(): RootNavGraph = when (this) {
         backStack = listOf(AuthGraph.LoginRoute(emailAddress = "")),
     )
     RootNavState.AuthWithWelcome -> {
-        // Clave: la app abre directo en la pantalla de acceso, sin el paseo de bienvenida.
-        RootNavGraph.AuthRoute(backStack = listOf(AuthGraph.LandingRoute))
+        // Clave: la app abre directo en el formulario unico de acceso.
+        RootNavGraph.AuthRoute(
+            backStack = listOf(AuthGraph.LoginRoute(emailAddress = "")),
+        )
     }
 
     is RootNavState.CompleteOngoingRegistration -> {

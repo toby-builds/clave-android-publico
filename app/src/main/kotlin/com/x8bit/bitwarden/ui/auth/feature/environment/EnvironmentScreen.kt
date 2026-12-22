@@ -199,7 +199,7 @@ fun EnvironmentScreen(
             BitwardenTextField(
                 label = stringResource(id = BitwardenString.server_url),
                 value = state.serverUrl,
-                placeholder = "ex. https://bitwarden.company.com",
+                placeholder = "https://tu-servidor.com",
                 supportingText = stringResource(
                     id = BitwardenString.self_hosted_environment_footer,
                 ),

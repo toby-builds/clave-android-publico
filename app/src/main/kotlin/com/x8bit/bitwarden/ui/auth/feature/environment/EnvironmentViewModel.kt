@@ -147,6 +147,12 @@ class EnvironmentViewModel @Inject constructor(
             return
         }
 
+        // Clave: el servidor no se puede guardar vacio.
+        if (state.serverUrl.isBlank()) {
+            showErrorDialog(message = BitwardenString.environment_page_urls_error.asText())
+            return
+        }
+
         // Ensure all non-null/non-empty values have "http(s)://" prefixed.
         val updatedServerUrl = state.serverUrl.prefixHttpsIfNecessaryOrNull() ?: ""
         val updatedWebVaultServerUrl = state.webVaultServerUrl.prefixHttpsIfNecessaryOrNull()
