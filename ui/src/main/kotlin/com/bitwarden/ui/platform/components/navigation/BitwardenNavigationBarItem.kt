@@ -66,22 +66,40 @@ fun RowScope.BitwardenNavigationBarItem(
                     )
                 },
             ) {
-                Icon(
-                    painter = rememberVectorPainter(id = iconRes),
-                    contentDescription = stringResource(id = labelRes),
-                    // Clave: icono de 24 dp, el tamano de Proton Pass.
-                    tint = if (isCenterAction) {
-                        // El "+" del centro va siempre en el violeta de Proton.
-                        if (BitwardenTheme.colorScheme.background.primary.luminance() < 0.5f) {
-                            Color(color = 0xFF9292F9)
-                        } else {
-                            Color(color = 0xFF6243E6)
-                        }
-                    } else {
-                        LocalContentColor.current
-                    },
-                    modifier = Modifier.size(size = 24.dp),
-                )
+                if (isCenterAction) {
+                    // Clave: el del centro, en un circulo violeta de 40 dp con el "+" blanco.
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(size = 40.dp)
+                            .background(
+                                color = if (
+                                    BitwardenTheme.colorScheme.background.primary.luminance() <
+                                    0.5f
+                                ) {
+                                    Color(color = 0xFF9292F9)
+                                } else {
+                                    Color(color = 0xFF6243E6)
+                                },
+                                shape = CircleShape,
+                            ),
+                    ) {
+                        Icon(
+                            painter = rememberVectorPainter(id = iconRes),
+                            contentDescription = stringResource(id = labelRes),
+                            tint = Color.White,
+                            modifier = Modifier.size(size = 20.dp),
+                        )
+                    }
+                } else {
+                    Icon(
+                        painter = rememberVectorPainter(id = iconRes),
+                        contentDescription = stringResource(id = labelRes),
+                        // Clave: icono de 24 dp, el tamano de Proton Pass.
+                        tint = LocalContentColor.current,
+                        modifier = Modifier.size(size = 24.dp),
+                    )
+                }
             }
         },
         label = null,
