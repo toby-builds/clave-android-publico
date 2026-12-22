@@ -124,6 +124,9 @@ fun VaultData.toViewState(
             )
         // Clave: siempre se muestran, tambien con colecciones o con mas de 100 elementos.
         val shouldShowUnGroupedItems = true
+        // Clave: que carpeta tiene cada elemento, para filtrar por boveda sin tocar el modelo.
+        val folderIdByItemId: Map<String, String?> = activeDecryptedCipherViews
+            .associate { it.id to it.folderId }
         val cardCount = activeCipherViews.count { it.type is CipherListViewType.Card }
         val archiveCount = allCipherViews.count {
             it.archivedDate != null && it.deletedDate == null
@@ -200,6 +203,7 @@ fun VaultData.toViewState(
             noFolderItems = noFolderItems
                 .takeIf { shouldShowUnGroupedItems }
                 .orEmpty(),
+            folderIdByItemId = folderIdByItemId,
             collectionItems = filteredCollectionViewList
                 .filter { it.id != null }
                 .map { collectionView ->

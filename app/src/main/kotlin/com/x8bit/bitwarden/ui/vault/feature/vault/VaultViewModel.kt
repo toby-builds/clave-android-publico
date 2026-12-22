@@ -2181,6 +2181,8 @@ data class VaultState(
             val favoriteItems: List<VaultItem>,
             val folderItems: List<FolderItem>,
             val noFolderItems: List<VaultItem>,
+            // Clave: carpeta de cada elemento, para poder filtrar por boveda en la pantalla principal.
+            val folderIdByItemId: Map<String, String?> = emptyMap(),
             val collectionItems: List<CollectionItem>,
             val trashItemsCount: Int,
             val archivedItemsCount: Int?,

@@ -60,6 +60,8 @@ fun VaultContent(
     collapsedSections: ImmutableSet<VaultSection>,
     vaultHandlers: VaultHandlers,
     modifier: Modifier = Modifier,
+    // Clave: null = todos los elementos; si trae id, solo los de esa boveda (carpeta).
+    selectedFolderId: String? = null,
 ) {
     var masterPasswordRepromptItem by rememberSaveable {
         mutableStateOf<VaultState.ViewState.VaultItem?>(value = null)
@@ -129,10 +131,6 @@ fun VaultContent(
             vaultHandlers.overflowOptionClick(action)
         }
     }
-    val foldersLabelRes = vfo1Foundation(
-        new = BitwardenString.my_folders,
-        old = BitwardenString.folders,
-    )
     val collectionsLabelRes = vfo1Foundation(
         new = BitwardenString.shared_folders,
         old = BitwardenString.collections,
@@ -153,13 +151,7 @@ fun VaultContent(
             state = state,
             onVaultItemClick = onVaultItemClick,
             onVaultItemOverflowOptionClick = onVaultItemOverflowOptionClick,
-        )
-
-        foldersSection(
-            state = state,
-            collapsedSections = collapsedSections,
-            vaultHandlers = vaultHandlers,
-            labelRes = foldersLabelRes,
+            selectedFolderId = selectedFolderId,
         )
 
         collectionsSection(
@@ -176,8 +168,10 @@ fun VaultContent(
     }
 }
 
+
 /**
- * Clave: todas las fichas de una en una, sin agrupado por tipos ni carpetas de por medio.
+ * Clave: todas las fichas de una en una, sin agrupado por tipos. Si hay una boveda elegida
+ * (selectedFolderId), solo se pintan las fichas de esa boveda.
  */
 private fun LazyListScope.claveFlatSection(
     state: VaultState.ViewState.Content,
@@ -186,8 +180,16 @@ private fun LazyListScope.claveFlatSection(
         VaultState.ViewState.VaultItem,
         ListingItemOverflowAction.VaultAction,
     ) -> Unit,
+    selectedFolderId: String? = null,
 ) {
-    val todos = (state.favoriteItems + state.noFolderItems).distinctBy { it.id }
+    val base = state.favoriteItems + state.noFolderItems
+    val todos = (
+        if (selectedFolderId == null) {
+            base
+        } else {
+            base.filter { state.folderIdByItemId[it.id] == selectedFolderId }
+        }
+        ).distinctBy { it.id }
     if (todos.isEmpty()) return
     itemsIndexed(
         items = todos,
@@ -210,42 +212,6 @@ private fun LazyListScope.claveFlatSection(
                 .fillMaxWidth()
                 .testTag("CipherCell")
                 .standardHorizontalMargin(), // FolderListRow.kt:62 (Spacing.medium horizontal)
-        )
-    }
-}
-
-private fun LazyListScope.foldersSection(
-    state: VaultState.ViewState.Content,
-    collapsedSections: ImmutableSet<VaultSection>,
-    vaultHandlers: VaultHandlers,
-    @StringRes labelRes: Int,
-) {
-    if (state.folderItems.isEmpty()) return
-    expandingSectionHeader(
-        section = VaultSection.FOLDERS,
-        labelRes = labelRes,
-        supportingLabel = state.folderItems.count().toString(),
-        collapsedSections = collapsedSections,
-        onClick = vaultHandlers.sectionHeaderClick,
-    )
-    if (VaultSection.FOLDERS in collapsedSections) return
-    itemsIndexed(
-        items = state.folderItems,
-        key = { _, folder -> "folder_${folder.id}" },
-    ) { index, folder ->
-        BitwardenGroupItem(
-            startIcon = IconData.Local(iconRes = BitwardenDrawable.ic_folder), // FolderListRow.kt:85 (carpeta)
-            label = folder.name(),
-            supportingLabel = folder.itemCount.toString(),
-            onClick = { vaultHandlers.folderClick(folder) },
-            cardStyle = state
-                .folderItems
-                .toListItemCardStyle(index = index, dividerPadding = 56.dp), // DESVIACION: VaultContent.kt:509
-            modifier = Modifier
-                .animateItem()
-                .fillMaxWidth()
-                .testTag("FolderFilter")
-                .standardHorizontalMargin(),
         )
     }
 }

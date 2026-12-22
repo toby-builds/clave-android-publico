@@ -4,12 +4,23 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,12 +29,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -35,9 +49,11 @@ import com.bitwarden.ui.platform.components.account.BitwardenAccountSwitcher
 import com.bitwarden.ui.platform.components.animation.AnimateNullableContentVisibility
 import com.bitwarden.ui.platform.components.appbar.BitwardenMediumTopAppBar
 import com.bitwarden.ui.platform.components.appbar.action.BitwardenOverflowActionItem
+import com.bitwarden.ui.platform.components.appbar.NavigationIcon
 import com.bitwarden.ui.platform.components.appbar.model.OverflowMenuItemData
 import com.bitwarden.ui.platform.components.appbar.model.TopAppBarDividerStyle
 import com.bitwarden.ui.platform.components.button.BitwardenTextButton
+import com.bitwarden.ui.platform.components.button.model.BitwardenButtonData
 import com.bitwarden.ui.platform.components.card.actionCardExitAnimation
 import com.bitwarden.ui.platform.components.content.BitwardenErrorContent
 import com.bitwarden.ui.platform.components.content.BitwardenLoadingContent
@@ -72,11 +88,10 @@ import com.x8bit.bitwarden.ui.vault.components.model.CreateVaultItemType
 import com.x8bit.bitwarden.ui.vault.feature.vault.handlers.VaultHandlers
 import com.x8bit.bitwarden.ui.vault.model.VaultAddEditType
 import com.x8bit.bitwarden.ui.vault.model.VaultItemListingType
-import com.bitwarden.ui.platform.components.button.model.BitwardenButtonData
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.collections.immutable.persistentListOf
-import kotlin.time.Duration.Companion.milliseconds
 
 private const val APP_REVIEW_DELAY = 3000L
 
@@ -226,91 +241,126 @@ private fun VaultScreenScaffold(
         canScroll = { !accountMenuVisible },
     )
 
+    // Clave: cajon lateral con las bovedas (carpetas) y filtro de la lista por boveda.
+    var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val drawerScope = rememberCoroutineScope()
+    val contentState = state.viewState as? VaultState.ViewState.Content
+    val folders = contentState?.folderItems.orEmpty()
+    val selectedFolderName: String? = folders
+        .firstOrNull { it.id == selectedFolderId }
+        ?.name
+        ?.invoke()
+    val totalItemCount: Int = contentState?.noFolderItems?.size ?: 0
+
     VaultDialogs(dialogState = state.dialog, vaultHandlers = vaultHandlers)
-    BitwardenScaffold(
-        topBar = {
-            BitwardenMediumTopAppBar(
-                title = "Todos los elementos", // HomeContent.kt:190-191 (equivalente AllVaults de Clave)
-                scrollBehavior = scrollBehavior,
-                dividerStyle = state
-                    .vaultFilterDataWithFilter
-                    ?.let { TopAppBarDividerStyle.STATIC } // HomeContent.kt:238-240
-                    ?: TopAppBarDividerStyle.ON_SCROLL, // HomeContent.kt:240
-                actions = {
-                    BitwardenTextButton( // DESVIACION: accion "Crear" de Clave (VaultScreen.kt:243-250)
-                        label = "Crear",
-                        onClick = {
-                            vaultHandlers.addItemClickAction(CreateVaultItemType.LOGIN)
-                        },
-                        contentColor = BitwardenTheme.colorScheme.text.interaction, // DESVIACION: token de Clave
-                        modifier = Modifier.testTag(tag = "ClaveCreateButton"),
-                    )
-                    BitwardenOverflowActionItem( // HomeContent.kt:564-569 (ThreeDotsMenuButton adaptado a Clave)
-                        menuItemDataList = persistentListOf(
-                            OverflowMenuItemData(
-                                text = stringResource(id = BitwardenString.sync),
-                                onClick = vaultHandlers.syncAction,
-                            ),
-                            OverflowMenuItemData(
-                                text = stringResource(id = BitwardenString.lock),
-                                onClick = vaultHandlers.lockAction,
-                            ),
-                        ),
-                    )
-                },
-            )
-        },
-        snackbarHost = {
-            AnimateNullableContentVisibility(
-                targetState = state.flightRecorderSnackBar,
-                label = "AnimateFlightRecorderSnackbar",
-            ) { data ->
-                BitwardenSnackbar(
-                    bitwardenSnackbarData = data,
-                    onDismiss = vaultHandlers.dismissFlightRecorderSnackbar,
-                    onActionClick = vaultHandlers.flightRecorderGoToSettingsClick,
-                )
-            }
-            if (state.flightRecorderSnackBar == null) {
-                BitwardenSnackbarHost(
-                    bitwardenHostState = snackbarHostState,
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet {
+                ClaveVaultDrawer(
+                    folders = folders,
+                    totalItemCount = totalItemCount,
+                    selectedFolderId = selectedFolderId,
+                    onSelectFolder = { folderId ->
+                        selectedFolderId = folderId
+                        drawerScope.launch { drawerState.close() }
+                    },
                 )
             }
         },
-        floatingActionButton = {
-            AnimatedVisibility(
-                visible = false,
-                enter = scaleIn(),
-                exit = scaleOut(),
-            ) {
-                BitwardenFloatingActionButton(
-                    onClick = vaultHandlers.selectAddItemTypeClickAction,
-                    painter = rememberVectorPainter(id = BitwardenDrawable.ic_plus_large),
-                    contentDescription = stringResource(id = BitwardenString.add_item),
-                    modifier = Modifier.testTag(tag = "AddItemButton"),
-                )
-            }
-        },
-        overlay = {
-            BitwardenAccountSwitcher(
-                isVisible = accountMenuVisible,
-                accountSummaries = state.accountSummaries,
-                onSwitchAccountClick = vaultHandlers.accountSwitchClickAction,
-                onLockAccountClick = vaultHandlers.accountLockClickAction,
-                onLogoutAccountClick = vaultHandlers.accountLogoutClickAction,
-                onAddAccountClick = vaultHandlers.addAccountClickAction,
-                onDismissRequest = { updateAccountMenuVisibility(false) },
-                topAppBarScrollBehavior = scrollBehavior,
-                modifier = Modifier.fillMaxSize(),
-            )
-        },
-        pullToRefreshState = pullToRefreshState,
-        modifier = Modifier
-            .background(BitwardenTheme.colorScheme.background.primary) // HomeScreen.kt:897 (backgroundStrong equivalente)
-            .statusBarsPadding() // HomeContent.kt:142
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
-            .testTag(tag = ScreenTags.VAULT),
     ) {
+        BitwardenScaffold(
+            topBar = {
+                BitwardenMediumTopAppBar(
+                    title = selectedFolderName ?: "Todos los elementos", // HomeContent.kt:190-191 (equivalente AllVaults de Clave)
+                    scrollBehavior = scrollBehavior,
+                    navigationIcon = NavigationIcon(
+                        navigationIcon = rememberVectorPainter(id = BitwardenDrawable.ic_clave_menu),
+                        navigationIconContentDescription = "Bóvedas",
+                        onNavigationIconClick = {
+                            drawerScope.launch { drawerState.open() }
+                        },
+                    ),
+                    dividerStyle = state
+                        .vaultFilterDataWithFilter
+                        ?.let { TopAppBarDividerStyle.STATIC } // HomeContent.kt:238-240
+                        ?: TopAppBarDividerStyle.ON_SCROLL, // HomeContent.kt:240
+                    actions = {
+                        BitwardenTextButton( // DESVIACION: accion "Crear" de Clave (VaultScreen.kt:243-250)
+                            label = "Crear",
+                            onClick = {
+                                vaultHandlers.addItemClickAction(CreateVaultItemType.LOGIN)
+                            },
+                            contentColor = BitwardenTheme.colorScheme.text.interaction, // DESVIACION: token de Clave
+                            modifier = Modifier.testTag(tag = "ClaveCreateButton"),
+                        )
+                        BitwardenOverflowActionItem( // HomeContent.kt:564-569 (ThreeDotsMenuButton adaptado a Clave)
+                            menuItemDataList = persistentListOf(
+                                OverflowMenuItemData(
+                                    text = stringResource(id = BitwardenString.sync),
+                                    onClick = vaultHandlers.syncAction,
+                                ),
+                                OverflowMenuItemData(
+                                    text = stringResource(id = BitwardenString.lock),
+                                    onClick = vaultHandlers.lockAction,
+                                ),
+                            ),
+                        )
+                    },
+                )
+            },
+            snackbarHost = {
+                AnimateNullableContentVisibility(
+                    targetState = state.flightRecorderSnackBar,
+                    label = "AnimateFlightRecorderSnackbar",
+                ) { data ->
+                    BitwardenSnackbar(
+                        bitwardenSnackbarData = data,
+                        onDismiss = vaultHandlers.dismissFlightRecorderSnackbar,
+                        onActionClick = vaultHandlers.flightRecorderGoToSettingsClick,
+                    )
+                }
+                if (state.flightRecorderSnackBar == null) {
+                    BitwardenSnackbarHost(
+                        bitwardenHostState = snackbarHostState,
+                    )
+                }
+            },
+            floatingActionButton = {
+                AnimatedVisibility(
+                    visible = false,
+                    enter = scaleIn(),
+                    exit = scaleOut(),
+                ) {
+                    BitwardenFloatingActionButton(
+                        onClick = vaultHandlers.selectAddItemTypeClickAction,
+                        painter = rememberVectorPainter(id = BitwardenDrawable.ic_plus_large),
+                        contentDescription = stringResource(id = BitwardenString.add_item),
+                        modifier = Modifier.testTag(tag = "AddItemButton"),
+                    )
+                }
+            },
+            overlay = {
+                BitwardenAccountSwitcher(
+                    isVisible = accountMenuVisible,
+                    accountSummaries = state.accountSummaries,
+                    onSwitchAccountClick = vaultHandlers.accountSwitchClickAction,
+                    onLockAccountClick = vaultHandlers.accountLockClickAction,
+                    onLogoutAccountClick = vaultHandlers.accountLogoutClickAction,
+                    onAddAccountClick = vaultHandlers.addAccountClickAction,
+                    onDismissRequest = { updateAccountMenuVisibility(false) },
+                    topAppBarScrollBehavior = scrollBehavior,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            },
+            pullToRefreshState = pullToRefreshState,
+            modifier = Modifier
+                .background(BitwardenTheme.colorScheme.background.primary) // HomeScreen.kt:897 (backgroundStrong equivalente)
+                .statusBarsPadding() // HomeContent.kt:142
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .testTag(tag = ScreenTags.VAULT),
+        ) {
         Column(
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -321,6 +371,7 @@ private fun VaultScreenScaffold(
                     collapsedSections = state.collapsedSections,
                     vaultHandlers = vaultHandlers,
                     modifier = Modifier.fillMaxSize(),
+                    selectedFolderId = selectedFolderId,
                 )
 
                 is VaultState.ViewState.Loading -> BitwardenLoadingContent(
@@ -368,6 +419,7 @@ private fun VaultScreenScaffold(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+        }
         }
     }
 }
@@ -490,3 +542,76 @@ private fun VaultDialogs(
     }
 }
 
+
+/**
+ * Clave: cajon lateral con las bovedas (carpetas) y una fila "Todos los elementos" para volver.
+ */
+@Composable
+private fun ClaveVaultDrawer(
+    folders: List<VaultState.ViewState.FolderItem>,
+    totalItemCount: Int,
+    selectedFolderId: String?,
+    onSelectFolder: (String?) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 16.dp),
+    ) {
+        Text(
+            text = "Bóvedas",
+            style = BitwardenTheme.typography.titleMedium.copy(
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        )
+        ClaveVaultDrawerRow(
+            label = "Todos los elementos",
+            itemCount = totalItemCount,
+            isSelected = selectedFolderId == null,
+            onClick = { onSelectFolder(null) },
+        )
+        folders.forEach { folder ->
+            ClaveVaultDrawerRow(
+                label = folder.name(),
+                itemCount = folder.itemCount,
+                isSelected = selectedFolderId == folder.id,
+                onClick = { folder.id?.let { onSelectFolder(it) } },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ClaveVaultDrawerRow(
+    label: String,
+    itemCount: Int,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Text(
+            text = label,
+            style = BitwardenTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+            color = if (isSelected) {
+                BitwardenTheme.colorScheme.text.interaction
+            } else {
+                BitwardenTheme.colorScheme.text.primary
+            },
+        )
+        Spacer(modifier = Modifier.width(width = 8.dp))
+        Text(
+            text = itemCount.toString(),
+            style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+            color = BitwardenTheme.colorScheme.text.secondary,
+        )
+    }
+}
