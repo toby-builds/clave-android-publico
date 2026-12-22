@@ -47,10 +47,18 @@ fun VaultEntryListItem(
     supportingLabel: String? = null,
     customIconOverride: EntryIconSelection? = null,
 ) {
+    val fallbackIconRes = (startIcon as? IconData.Local)?.iconRes
+        ?: (startIcon as? IconData.Network)?.fallbackIconRes
+        ?: BitwardenDrawable.ic_globe
+
     val resolvedStartIcon: IconData = when (customIconOverride) {
         is EntryIconSelection.CustomFile -> {
-            if (File(customIconOverride.path).exists()) {
-                IconData.Network(uri = File(customIconOverride.path).toURI().toString())
+            val file = File(customIconOverride.path)
+            if (file.exists()) {
+                IconData.Network(
+                    uri = file.toURI().toString(),
+                    fallbackIconRes = fallbackIconRes,
+                )
             } else {
                 startIcon
             }
