@@ -30,6 +30,8 @@ import com.bitwarden.ui.platform.components.card.BitwardenActionCard
 import com.bitwarden.ui.platform.components.icon.model.IconData
 import com.bitwarden.ui.platform.components.row.BitwardenPushRow
 import com.bitwarden.ui.platform.components.scaffold.BitwardenScaffold
+import com.bitwarden.ui.platform.components.snackbar.BitwardenSnackbarHost
+import com.bitwarden.ui.platform.components.snackbar.model.rememberBitwardenSnackbarHostState
 import com.bitwarden.ui.platform.components.util.rememberVectorPainter
 import com.bitwarden.ui.platform.composition.LocalIntentManager
 import com.bitwarden.ui.platform.manager.IntentManager
@@ -56,6 +58,8 @@ fun SettingsScreen(
     intentManager: IntentManager = LocalIntentManager.current,
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+    // Clave: aviso abajo para el resultado de sincronizar.
+    val snackbarHostState = rememberBitwardenSnackbarHostState()
     EventsEffect(viewModel = viewModel) { event ->
         when (event) {
             SettingsEvent.NavigateBack -> onNavigateBack()
@@ -68,6 +72,7 @@ fun SettingsScreen(
             SettingsEvent.NavigateAccountSecurityShortcut -> onNavigateToAccountSecurity()
             SettingsEvent.NavigatePlan -> onNavigateToPlan()
             is SettingsEvent.NavigateToUrl -> intentManager.launchUri(event.url.toUri())
+            is SettingsEvent.ShowSnackbar -> snackbarHostState.showSnackbar(event.data)
         }
     }
 
@@ -91,6 +96,9 @@ fun SettingsScreen(
                     null
                 },
             )
+        },
+        snackbarHost = {
+            BitwardenSnackbarHost(bitwardenHostState = snackbarHostState)
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) {
@@ -129,6 +137,18 @@ fun SettingsScreen(
                 )
                 Spacer(modifier = Modifier.height(height = 12.dp))
             }
+            // Clave: sincronizar a la vista, en la primera pantalla de Ajustes.
+            BitwardenPushRow(
+                text = stringResource(id = BitwardenString.sync_now),
+                onClick = { viewModel.trySendAction(SettingsAction.SyncNowClick) },
+                cardStyle = CardStyle.Full,
+                leadingIcon = IconData.Local(iconRes = BitwardenDrawable.ic_refresh),
+                modifier = Modifier
+                    .testTag(tag = "SettingsSyncNowRow")
+                    .standardHorizontalMargin()
+                    .fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(height = 16.dp))
             state.settingRows.forEachIndexed { index, settingEntry ->
                 BitwardenPushRow(
                     text = settingEntry.text(),

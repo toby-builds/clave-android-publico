@@ -60,6 +60,7 @@ class BitwardenJsonImportManagerImpl(
             when (
                 val result = folderManager.createFolder(
                     folderView = FolderView(
+                        id = null,
                         name = folder.name,
                         revisionDate = clock.instant(),
                     ),
@@ -142,6 +143,7 @@ class BitwardenJsonImportManagerImpl(
         FieldView(
             name = name,
             value = value,
+            linkedId = null,
             type = when (type) {
                 1 -> FieldType.HIDDEN
                 2 -> FieldType.BOOLEAN
@@ -170,7 +172,7 @@ class BitwardenJsonImportManagerImpl(
     private fun com.x8bit.bitwarden.data.vault.manager.model.BitwardenJsonCard.toCardView(): CardView =
         CardView(
             cardholderName = cardholderName?.takeUnless { it.isBlank() },
-            expMonth = expMonth?.toIntOrNull(),
+            expMonth = expMonth?.takeUnless { it.isBlank() },
             expYear = expYear?.takeUnless { it.isBlank() },
             code = code?.takeUnless { it.isBlank() },
             brand = brand?.takeUnless { it.isBlank() },

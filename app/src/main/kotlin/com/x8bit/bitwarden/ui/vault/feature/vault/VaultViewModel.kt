@@ -610,6 +610,23 @@ class VaultViewModel @Inject constructor(
             else -> Unit
         }
 
+        // Clave: sincronizar solo al abrir la app y al volver del segundo plano, y despues
+        // recalcular la lista y los contadores para que se repinten sin cerrar nada.
+        if (settingsRepository.getPullToRefreshEnabledFlow().value &&
+            networkConnectionManager.isNetworkConnected
+        ) {
+            viewModelScope.launch {
+                vaultRepository.syncForResult(forced = true)
+                updateViewState(
+                    vaultData = vaultRepository.vaultDataStateFlow.value,
+                    validTotpIds = vaultRepository.getValidTotpCipherIds(
+                        isPremium = state.isPremium,
+                        time = clock.instant(),
+                    ),
+                )
+            }
+        }
+
         if (reviewPromptManager.shouldPromptForAppReview()) {
             sendEvent(VaultEvent.PromptForAppReview)
         }

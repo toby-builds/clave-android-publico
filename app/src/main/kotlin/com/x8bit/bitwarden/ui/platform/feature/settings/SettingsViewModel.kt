@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.lifecycle.viewModelScope
 import com.bitwarden.ui.platform.base.BaseViewModel
 import com.bitwarden.ui.platform.base.DeferredBackgroundEvent
+import com.bitwarden.ui.platform.components.snackbar.model.BitwardenSnackbarData
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
@@ -15,6 +16,9 @@ import com.x8bit.bitwarden.data.billing.repository.util.isPremiumViewEligible
 import com.x8bit.bitwarden.data.platform.manager.FirstTimeActionManager
 import com.x8bit.bitwarden.data.platform.manager.SpecialCircumstanceManager
 import com.x8bit.bitwarden.data.platform.manager.model.SpecialCircumstance
+import com.x8bit.bitwarden.data.platform.manager.network.NetworkConnectionManager
+import com.x8bit.bitwarden.data.vault.manager.model.SyncVaultDataResult
+import com.x8bit.bitwarden.data.vault.repository.VaultRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -26,6 +30,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * View model for the settings screen.
@@ -37,6 +42,8 @@ class SettingsViewModel @AssistedInject constructor(
     firstTimeActionManager: FirstTimeActionManager,
     private val authRepository: AuthRepository,
     private val premiumStateManager: PremiumStateManager,
+    private val vaultRepository: VaultRepository,
+    private val networkConnectionManager: NetworkConnectionManager,
 ) : BaseViewModel<SettingsState, SettingsEvent, SettingsAction>(
     initialState = SettingsState(
         isPreAuth = isPreAuth,
@@ -111,6 +118,7 @@ class SettingsViewModel @AssistedInject constructor(
 
     override fun handleAction(action: SettingsAction): Unit = when (action) {
         is SettingsAction.CloseClick -> handleCloseClick()
+        SettingsAction.SyncNowClick -> handleSyncNowClick()
         is SettingsAction.SettingsClick -> handleSettingsClick(action)
         SettingsAction.UpgradedToPremiumCardClick -> handleUpgradedToPremiumCardClick()
         SettingsAction.UpgradedToPremiumCardDismiss -> handleUpgradedToPremiumCardDismiss()
@@ -153,6 +161,28 @@ class SettingsViewModel @AssistedInject constructor(
     ) {
         mutableStateFlow.update {
             it.copy(isUpgradedToPremiumCardEligible = action.isEligible)
+        }
+    }
+
+    // Clave: sincronizar desde la primera pantalla de Ajustes.
+    private fun handleSyncNowClick() {
+        if (!networkConnectionManager.isNetworkConnected) {
+            sendEvent(
+                SettingsEvent.ShowSnackbar(
+                    data = BitwardenSnackbarData(
+                        message = BitwardenString.vault_sync_failed.asText(),
+                    ),
+                ),
+            )
+            return
+        }
+        viewModelScope.launch {
+            val result = vaultRepository.syncForResult(forced = true)
+            val message = when (result) {
+                is SyncVaultDataResult.Success -> BitwardenString.syncing_complete.asText()
+                is SyncVaultDataResult.Error -> BitwardenString.vault_sync_failed.asText()
+            }
+            sendEvent(SettingsEvent.ShowSnackbar(data = BitwardenSnackbarData(message = message)))
         }
     }
 
@@ -334,6 +364,11 @@ sealed class SettingsEvent {
     data object NavigatePlan : SettingsEvent()
 
     /**
+     * Clave: muestra un aviso abajo.
+     */
+    data class ShowSnackbar(val data: BitwardenSnackbarData) : SettingsEvent()
+
+    /**
      * Navigate the user to the given external [url].
      */
     data class NavigateToUrl(
@@ -349,6 +384,11 @@ sealed class SettingsAction {
      * The user has clicked the close button.
      */
     data object CloseClick : SettingsAction()
+
+    /**
+     * Clave: el usuario toco "Sincronizar ahora".
+     */
+    data object SyncNowClick : SettingsAction()
 
     /**
      * User clicked a settings row.
