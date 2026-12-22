@@ -63,8 +63,10 @@ import com.bitwarden.ui.platform.components.content.BitwardenErrorContent
 import com.bitwarden.ui.platform.components.content.BitwardenLoadingContent
 import com.bitwarden.ui.platform.components.dialog.BitwardenBasicDialog
 import com.bitwarden.ui.platform.components.dialog.BitwardenLoadingDialog
+import com.bitwarden.ui.platform.components.dialog.BitwardenSelectionDialog
 import com.bitwarden.ui.platform.components.dialog.BitwardenTwoButtonDialog
 import com.bitwarden.ui.platform.components.dialog.PremiumRequiredDialog
+import com.bitwarden.ui.platform.components.dialog.row.BitwardenBasicDialogRow
 import com.bitwarden.ui.platform.components.fab.BitwardenFloatingActionButton
 import com.bitwarden.ui.platform.components.scaffold.BitwardenScaffold
 import com.bitwarden.ui.platform.components.scaffold.model.BitwardenPullToRefreshState
@@ -275,6 +277,34 @@ private fun VaultScreenScaffold(
         ?.name
         ?.invoke()
     val totalItemCount: Int = contentState?.noFolderItems?.size ?: 0
+    // Clave: boveda cuyo menu de tres puntos esta abierto.
+    var menuFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    val menuFolderName: String? = folders
+        .firstOrNull { it.id == menuFolderId }
+        ?.name
+        ?.invoke()
+    menuFolderId?.let { folderId ->
+        BitwardenSelectionDialog(
+            title = menuFolderName ?: "",
+            onDismissRequest = { menuFolderId = null },
+            selectionItems = {
+                BitwardenBasicDialogRow(
+                    text = "Editar bóveda",
+                    onClick = {
+                        menuFolderId = null
+                        onNavigateToEditFolderScreen(folderId)
+                    },
+                )
+                BitwardenBasicDialogRow(
+                    text = "Eliminar bóveda",
+                    onClick = {
+                        menuFolderId = null
+                        onNavigateToEditFolderScreen(folderId)
+                    },
+                )
+            },
+        )
+    }
 
     VaultDialogs(dialogState = state.dialog, vaultHandlers = vaultHandlers)
     ModalNavigationDrawer(
@@ -292,13 +322,16 @@ private fun VaultScreenScaffold(
                         selectedFolderId = folderId
                         drawerScope.launch { drawerState.close() }
                     },
-                    onEditFolder = { folderId ->
-                        drawerScope.launch { drawerState.close() }
-                        onNavigateToEditFolderScreen(folderId)
-                    },
+                    onOpenFolderMenu = { folderId -> menuFolderId = folderId },
                     onAddFolder = {
                         drawerScope.launch { drawerState.close() }
                         onNavigateToAddFolderScreen(null)
+                    },
+                    trashItemCount = state.viewState
+                        .let { (it as? VaultState.ViewState.Content)?.trashItemsCount ?: 0 },
+                    onTrashClick = {
+                        drawerScope.launch { drawerState.close() }
+                        vaultHandlers.trashClick()
                     },
                 )
             }
@@ -587,8 +620,10 @@ private fun ClaveVaultDrawer(
     totalItemCount: Int,
     selectedFolderId: String?,
     onSelectFolder: (String?) -> Unit,
-    onEditFolder: (String) -> Unit,
+    onOpenFolderMenu: (String) -> Unit,
     onAddFolder: () -> Unit,
+    trashItemCount: Int,
+    onTrashClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -615,9 +650,15 @@ private fun ClaveVaultDrawer(
                 itemCount = folder.itemCount,
                 isSelected = selectedFolderId == folder.id,
                 onClick = { folder.id?.let { onSelectFolder(it) } },
-                onEditClick = folder.id?.let { folderId -> { onEditFolder(folderId) } },
+                onEditClick = folder.id?.let { folderId -> { onOpenFolderMenu(folderId) } },
             )
         }
+        ClaveVaultDrawerRow(
+            label = "Papelera",
+            itemCount = trashItemCount,
+            isSelected = false,
+            onClick = onTrashClick,
+        )
         ClaveVaultDrawerRow(
             label = "Nueva bóveda",
             itemCount = null,
@@ -672,8 +713,8 @@ private fun ClaveVaultDrawerRow(
         }
         onEditClick?.let { edit ->
             Icon(
-                painter = rememberVectorPainter(id = BitwardenDrawable.ic_pencil),
-                contentDescription = "Editar bóveda",
+                painter = rememberVectorPainter(id = BitwardenDrawable.ic_ellipsis_horizontal),
+                contentDescription = "Opciones de la bóveda",
                 tint = BitwardenTheme.colorScheme.text.secondary,
                 modifier = Modifier
                     .padding(start = 8.dp)
