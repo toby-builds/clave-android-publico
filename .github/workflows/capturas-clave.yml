@@ -30,6 +30,9 @@ jobs:
         run: ls -la out
 
       - name: Emulador y capturas
+        env:
+          CLAVE_CAPTURE_EMAIL: capturas@nodewarden.test
+          CLAVE_CAPTURE_PASSWORD: ${{ secrets.CLAVE_CAPTURE_PASSWORD }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 29

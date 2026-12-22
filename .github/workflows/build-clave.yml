@@ -7,6 +7,10 @@ on:
         description: 'ABIs separadas por coma (por defecto arm64-v8a)'
         required: false
         default: 'arm64-v8a'
+      server:
+        description: 'Servidor por defecto (vacio = el definitivo)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -33,6 +37,13 @@ jobs:
           ls "$ANDROID_HOME/platforms" 2>/dev/null || true
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37" "build-tools;37.0.0" > /dev/null 2>&1 || echo "aviso: no se pudo instalar platform 37 a mano, se deja que Gradle lo intente"
+
+      - name: Servidor de la build
+        if: ${{ inputs.server != '' }}
+        run: |
+          sed -i "s#https://nodewarden.cesarronier.workers.dev#${{ inputs.server }}#" \
+            data/src/main/kotlin/com/bitwarden/data/repository/util/EnvironmentUrlDataJsonExtensions.kt
+          grep -n "base = " data/src/main/kotlin/com/bitwarden/data/repository/util/EnvironmentUrlDataJsonExtensions.kt
 
       - name: Firma (keystore del repo)
         run: |

@@ -17,11 +17,11 @@ adb exec-out screencap -p > shots/01-entrada.png
 
 python3 scripts/ui_tap.py edittext 0 || exit 1
 sleep 2
-adb shell input text "$CLAVE_DEMO_EMAIL"
+adb shell input text "$CLAVE_CAPTURE_EMAIL"
 sleep 2
 python3 scripts/ui_tap.py edittext 1 || true
 sleep 2
-adb shell input text "$CLAVE_DEMO_PASSWORD"
+adb shell input text "$CLAVE_CAPTURE_PASSWORD"
 sleep 2
 adb exec-out screencap -p > shots/02-escrito.png
 
