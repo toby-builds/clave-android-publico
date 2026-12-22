@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -153,6 +154,7 @@ private val CLAVE_MORE_OPTIONS: List<ClaveCreateOption> = listOf(
  * @param onDismissRequest Se llama al cerrar.
  * @param excludedOptions Tipos que no deben salir.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClaveCreateItemSheet(
     onOptionSelected: (choice: ClaveCreateChoice) -> Unit,

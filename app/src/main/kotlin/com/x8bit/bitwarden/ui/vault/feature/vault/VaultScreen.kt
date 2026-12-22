@@ -231,6 +231,7 @@ fun VaultScreen(
         snackbarHostState = snackbarHostState,
         onNavigateToAddFolderScreen = onNavigateToAddFolderScreen,
         onNavigateToEditFolderScreen = onNavigateToEditFolderScreen,
+        onNavigateToGenerator = onNavigateToGenerator,
     )
 }
 
@@ -247,6 +248,7 @@ private fun VaultScreenScaffold(
     snackbarHostState: BitwardenSnackbarHostState,
     onNavigateToAddFolderScreen: (selectedFolderId: String?) -> Unit = {},
     onNavigateToEditFolderScreen: (folderId: String) -> Unit = {},
+    onNavigateToGenerator: () -> Unit = {},
 ) {
     var accountMenuVisible by rememberSaveable {
         mutableStateOf(false)

@@ -1,9 +1,11 @@
 package com.x8bit.bitwarden.ui.vault.feature.vault
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,6 +55,7 @@ private const val HIDDEN_TYPES_COUNT: Int = 2
 /**
  * Content view for the [VaultScreen].
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 @Suppress("LongMethod")
 fun VaultContent(
@@ -141,13 +144,20 @@ fun VaultContent(
     LazyColumn(
         modifier = modifier, // ItemsList.kt:200
     ) {
-        item(key = "clave_search_bar") {
-            ClaveSearchBar(
-                onClick = vaultHandlers.searchIconClickAction,
+        // Clave: la barra de buscar se queda fija arriba al hacer scroll, como en Proton Pass.
+        stickyHeader(key = "clave_search_bar") {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp), // SearchTopBar.kt:56-57
-            )
+                    .background(color = BitwardenTheme.colorScheme.background.primary),
+            ) {
+                ClaveSearchBar(
+                    onClick = vaultHandlers.searchIconClickAction,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 16.dp), // SearchTopBar.kt:56-57
+                )
+            }
         }
 
         claveFlatSection(
