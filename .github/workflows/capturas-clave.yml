@@ -18,6 +18,9 @@ jobs:
     env:
       ANDROID_I_WANT_MY_TCG: yes
     steps:
+      - name: Bajar el repo
+        uses: actions/checkout@v4
+
       - name: Bajar APK del run indicado
         uses: actions/download-artifact@v4
         with:
