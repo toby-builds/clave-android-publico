@@ -75,9 +75,13 @@ configure<ApplicationExtension> {
             ?: libs.versions.appVersionCode.get()).toInt()
         versionName = System.getenv("CLAVE_VERSION_NAME") ?: libs.versions.appVersionName.get()
 
-        // Clave: solo arm64 (su Tecno), para que el APK no pese 278 MB.
+        // Clave: arm64 por defecto (su Tecno). CLAVE_ABIS permite anadir x86_64 solo
+        // para poder instalar el APK en el emulador de pruebas.
         ndk {
-            abiFilters += listOf("arm64-v8a")
+            abiFilters += (System.getenv("CLAVE_ABIS") ?: "arm64-v8a")
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
         }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
