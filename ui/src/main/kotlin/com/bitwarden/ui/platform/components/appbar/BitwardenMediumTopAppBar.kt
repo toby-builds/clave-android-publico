@@ -14,6 +14,8 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -75,7 +77,11 @@ fun BitwardenMediumTopAppBar(
         title = {
             Text(
                 text = title,
-                style = BitwardenTheme.typography.headlineMedium,
+                // Clave: titulo grande y en negrita, como "Todos los elementos" de su app.
+                style = BitwardenTheme.typography.headlineMedium.copy(
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
                 modifier = Modifier.testTag(tag = "PageTitleLabel"),
             )
         },
