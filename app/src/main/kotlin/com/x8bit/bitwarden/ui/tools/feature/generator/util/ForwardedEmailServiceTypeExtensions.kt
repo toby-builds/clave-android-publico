@@ -25,10 +25,10 @@ fun UsernameGenerationOptions.ForwardedEmailServiceType?.toServiceType(
 
         UsernameGenerationOptions.ForwardedEmailServiceType.SIMPLE_LOGIN -> {
             SimpleLogin(
-                apiKey = options.simpleLoginApiKey.orEmpty(),
                 selfHostServerUrl = options.simpleLoginSelfHostServerUrl
                     ?.prefixHttpsIfNecessary()
                     .orEmpty(),
+                hasStoredApiKey = false,
             )
         }
 

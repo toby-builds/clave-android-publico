@@ -537,12 +537,27 @@ class GeneratorViewModel @AssistedInject constructor(
             }
         }
 
-        updateGeneratorMainType(forceRegeneration = forceRegeneration) { updatedSelectedType }
-
-        // Clave: el contador de SimpleLogin se pide al entrar, sin generar nada.
         val simpleLogin = (updatedSelectedType.selectedType as? ForwardedEmailAlias)
             ?.selectedServiceType as? SimpleLogin
-        if (simpleLogin != null && simpleLogin.hasStoredApiKey) {
+
+        val finalSelectedType = if (simpleLogin != null) {
+            val updatedSimpleLogin = simpleLogin.copy(
+                hasStoredApiKey = simpleLoginClient.hasApiCode,
+            )
+            updatedSelectedType.copy(
+                selectedType = (updatedSelectedType.selectedType as ForwardedEmailAlias)
+                    .copy(selectedServiceType = updatedSimpleLogin),
+            )
+        } else {
+            updatedSelectedType
+        }
+
+        updateGeneratorMainType(forceRegeneration = forceRegeneration) { finalSelectedType }
+
+        // Clave: el contador de SimpleLogin se pide al entrar, sin generar nada.
+        val currentSimpleLogin = (finalSelectedType.selectedType as? ForwardedEmailAlias)
+            ?.selectedServiceType as? SimpleLogin
+        if (currentSimpleLogin != null && currentSimpleLogin.hasStoredApiKey) {
             refreshSimpleLoginCounter()
         }
     }
