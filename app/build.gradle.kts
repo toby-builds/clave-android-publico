@@ -65,7 +65,9 @@ configure<ApplicationExtension> {
         // Clave: paquete propio para convivir con la app oficial de Bitwarden.
         // CLAVE_APPLICATION_ID permite compilar una copia aparte (por ejemplo
         // com.tobybuilds.clave.prueba) que se instala al lado sin tocar la app instalada.
-        applicationId = System.getenv("CLAVE_APPLICATION_ID") ?: "com.tobybuilds.clave"
+        applicationId = System.getenv("CLAVE_APPLICATION_ID")
+            ?.takeIf { it.isNotBlank() }
+            ?: "com.tobybuilds.clave"
         minSdk {
             version = release(libs.versions.minSdk.get().toInt())
         }
