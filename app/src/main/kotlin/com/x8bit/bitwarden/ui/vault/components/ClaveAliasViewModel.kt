@@ -2,6 +2,7 @@ package com.x8bit.bitwarden.ui.vault.components
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.x8bit.bitwarden.data.clave.alias.DuckDuckGoClient
 import com.x8bit.bitwarden.data.clave.alias.SimpleLoginClient
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,6 +11,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/**
+ * Servicio de alias disponible en Clave.
+ */
+enum class AliasService(val displayName: String) {
+    SIMPLE_LOGIN("SimpleLogin"),
+    DUCK_DUCKGO("DuckDuckGo"),
+}
 
 /**
  * Un sufijo que se puede elegir al crear un alias.
@@ -23,6 +32,7 @@ data class ClaveAliasSuffix(
  * Estado de la hoja de alias.
  */
 data class ClaveAliasState(
+    val service: AliasService = AliasService.SIMPLE_LOGIN,
     val hasApiCode: Boolean = false,
     val counter: String? = null,
     val apiCodeField: String = "",
@@ -36,15 +46,19 @@ data class ClaveAliasState(
 )
 
 /**
- * Clave: contador y creacion de alias de SimpleLogin dentro de la app.
+ * Clave: contador y creación de alias de SimpleLogin y DuckDuckGo dentro de la app.
  */
 @HiltViewModel
 class ClaveAliasViewModel @Inject constructor(
     private val simpleLoginClient: SimpleLoginClient,
+    private val duckDuckGoClient: DuckDuckGoClient,
 ) : ViewModel() {
 
     private val _state: MutableStateFlow<ClaveAliasState> = MutableStateFlow(
-        ClaveAliasState(hasApiCode = simpleLoginClient.hasApiCode),
+        ClaveAliasState(
+            service = AliasService.SIMPLE_LOGIN,
+            hasApiCode = simpleLoginClient.hasApiCode,
+        ),
     )
 
     /**
@@ -53,9 +67,38 @@ class ClaveAliasViewModel @Inject constructor(
     val state: StateFlow<ClaveAliasState> = _state.asStateFlow()
 
     /**
-     * Vuelve a pedir el contador de alias.
+     * Cambia el servicio activo (SimpleLogin / DuckDuckGo).
+     */
+    fun selectService(service: AliasService) {
+        if (_state.value.service == service) return
+        val hasKey = when (service) {
+            AliasService.SIMPLE_LOGIN -> simpleLoginClient.hasApiCode
+            AliasService.DUCK_DUCKGO -> duckDuckGoClient.hasApiCode
+        }
+        _state.update {
+            it.copy(
+                service = service,
+                hasApiCode = hasKey,
+                counter = null,
+                apiCodeField = "",
+                error = null,
+                createdAlias = null,
+            )
+        }
+        if (service == AliasService.SIMPLE_LOGIN) {
+            refreshCounter()
+            loadOptions()
+        }
+    }
+
+    /**
+     * Vuelve a pedir el contador de alias (solo SimpleLogin).
      */
     fun refreshCounter() {
+        if (_state.value.service != AliasService.SIMPLE_LOGIN) {
+            _state.update { it.copy(counter = null) }
+            return
+        }
         if (!simpleLoginClient.hasApiCode) {
             _state.update { it.copy(hasApiCode = false, counter = null) }
             return
@@ -73,10 +116,10 @@ class ClaveAliasViewModel @Inject constructor(
     }
 
     /**
-     * Pide las opciones para crear un alias.
+     * Pide las opciones para crear un alias (solo SimpleLogin).
      */
     fun loadOptions() {
-        if (!simpleLoginClient.hasApiCode) return
+        if (_state.value.service != AliasService.SIMPLE_LOGIN || !simpleLoginClient.hasApiCode) return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             simpleLoginClient
@@ -112,31 +155,58 @@ class ClaveAliasViewModel @Inject constructor(
     }
 
     /**
-     * Comprueba la clave escrita y, si vale, la guarda.
+     * Comprueba la clave escrita para el servicio actual y, si vale, la guarda.
      */
     fun saveApiCode() {
         val code = _state.value.apiCodeField.trim()
         if (code.isEmpty()) return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-            simpleLoginClient
-                .getUserInfo(apiCode = code)
-                .onSuccess {
-                    simpleLoginClient.saveApiCode(code)
-                    _state.update {
-                        it.copy(hasApiCode = true, isLoading = false, apiCodeField = "")
-                    }
-                    refreshCounter()
-                    loadOptions()
+            when (_state.value.service) {
+                AliasService.SIMPLE_LOGIN -> {
+                    simpleLoginClient
+                        .getUserInfo(apiCode = code)
+                        .onSuccess {
+                            simpleLoginClient.saveApiCode(code)
+                            _state.update {
+                                it.copy(hasApiCode = true, isLoading = false, apiCodeField = "")
+                            }
+                            refreshCounter()
+                            loadOptions()
+                        }
+                        .onFailure { error ->
+                            _state.update {
+                                it.copy(
+                                    isLoading = false,
+                                    error = "Esa clave no vale: ${error.message ?: "sin detalle"}",
+                                )
+                            }
+                        }
                 }
-                .onFailure { error ->
-                    _state.update {
-                        it.copy(
-                            isLoading = false,
-                            error = "Esa clave no vale: ${error.message ?: "sin detalle"}",
-                        )
-                    }
+                AliasService.DUCK_DUCKGO -> {
+                    duckDuckGoClient
+                        .createAlias(providedApiCode = code)
+                        .onSuccess { email ->
+                            duckDuckGoClient.saveApiCode(code)
+                            _state.update {
+                                it.copy(
+                                    hasApiCode = true,
+                                    isLoading = false,
+                                    apiCodeField = "",
+                                    createdAlias = email,
+                                )
+                            }
+                        }
+                        .onFailure { error ->
+                            _state.update {
+                                it.copy(
+                                    isLoading = false,
+                                    error = "Esa clave no vale: ${error.message ?: "sin detalle"}",
+                                )
+                            }
+                        }
                 }
+            }
         }
     }
 
@@ -155,29 +225,51 @@ class ClaveAliasViewModel @Inject constructor(
     }
 
     /**
-     * Crea el alias con el prefijo y el sufijo elegidos.
+     * Crea un alias en el servicio seleccionado.
      */
     fun createAlias() {
         val current = _state.value
-        val suffix = current.suffixes.getOrNull(current.selectedSuffixIndex) ?: return
-        val prefix = current.prefix.trim()
-        if (prefix.isEmpty()) return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-            simpleLoginClient
-                .createAlias(prefix = prefix, signedSuffix = suffix.signedSuffix)
-                .onSuccess { email ->
-                    _state.update { it.copy(isLoading = false, createdAlias = email) }
-                    refreshCounter()
-                }
-                .onFailure { error ->
-                    _state.update {
-                        it.copy(
-                            isLoading = false,
-                            error = error.message ?: "No se pudo crear el alias",
-                        )
+            when (current.service) {
+                AliasService.SIMPLE_LOGIN -> {
+                    val suffix = current.suffixes.getOrNull(current.selectedSuffixIndex) ?: return@launch
+                    val prefix = current.prefix.trim()
+                    if (prefix.isEmpty()) {
+                        _state.update { it.copy(isLoading = false) }
+                        return@launch
                     }
+                    simpleLoginClient
+                        .createAlias(prefix = prefix, signedSuffix = suffix.signedSuffix)
+                        .onSuccess { email ->
+                            _state.update { it.copy(isLoading = false, createdAlias = email) }
+                            refreshCounter()
+                        }
+                        .onFailure { error ->
+                            _state.update {
+                                it.copy(
+                                    isLoading = false,
+                                    error = error.message ?: "No se pudo crear el alias",
+                                )
+                            }
+                        }
                 }
+                AliasService.DUCK_DUCKGO -> {
+                    duckDuckGoClient
+                        .createAlias()
+                        .onSuccess { email ->
+                            _state.update { it.copy(isLoading = false, createdAlias = email) }
+                        }
+                        .onFailure { error ->
+                            _state.update {
+                                it.copy(
+                                    isLoading = false,
+                                    error = error.message ?: "No se pudo crear el alias en DuckDuckGo",
+                                )
+                            }
+                        }
+                }
+            }
         }
     }
 

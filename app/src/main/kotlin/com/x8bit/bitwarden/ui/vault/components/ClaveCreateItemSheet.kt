@@ -230,6 +230,7 @@ fun ClaveCreateItemSheet(
                         aliasViewModel.clearCreatedAlias()
                         showAlias = false
                     },
+                    onServiceSelected = aliasViewModel::selectService,
                     onApiCodeChange = aliasViewModel::updateApiCodeField,
                     onSaveApiCode = aliasViewModel::saveApiCode,
                     onPrefixChange = aliasViewModel::updatePrefix,
