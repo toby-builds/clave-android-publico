@@ -23,7 +23,6 @@ data class ForwardedEmailAliasHandlers(
     val onFirefoxRelayAccessTokenTextChange: (String) -> Unit,
     val onForwardEmailApiKeyTextChange: (String) -> Unit,
     val onForwardEmailDomainNameTextChange: (String) -> Unit,
-    val onSimpleLoginApiKeyTextChange: (String) -> Unit,
     val onSimpleLoginSelfHostServerUrlChange: (String) -> Unit,
 ) {
     @Suppress("UndocumentedPublicClass")
@@ -87,11 +86,6 @@ data class ForwardedEmailAliasHandlers(
                     ForwardedEmailAliasAction.ForwardEmail.DomainNameTextChange(
                         domainName = newDomainName,
                     ),
-                )
-            },
-            onSimpleLoginApiKeyTextChange = { newApiKey ->
-                viewModel.trySendAction(
-                    ForwardedEmailAliasAction.SimpleLogin.ApiKeyTextChange(apiKey = newApiKey),
                 )
             },
             onSimpleLoginSelfHostServerUrlChange = { newServerUrl ->

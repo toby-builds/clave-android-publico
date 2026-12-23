@@ -122,7 +122,7 @@ class ClaveAliasViewModel @Inject constructor(
             simpleLoginClient
                 .getUserInfo(apiCode = code)
                 .onSuccess {
-                    simpleLoginClient.apiCode = code
+                    simpleLoginClient.saveApiCode(code)
                     _state.update {
                         it.copy(hasApiCode = true, isLoading = false, apiCodeField = "")
                     }

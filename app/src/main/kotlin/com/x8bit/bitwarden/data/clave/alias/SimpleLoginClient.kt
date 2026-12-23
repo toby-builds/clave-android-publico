@@ -35,18 +35,30 @@ class SimpleLoginClient @Inject constructor(
      * La clave de API de SimpleLogin, o `null` si no hay ninguna guardada.
      */
     var apiCode: String?
-        get() = encryptedPreferences.getString(KEY_API_CODE, null)
+        get() = encryptedPreferences
+            .getString(KEY_API_CODE, null)
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
         set(value) {
             encryptedPreferences
                 .edit()
-                .putString(KEY_API_CODE, value)
+                .putString(KEY_API_CODE, value?.trim())
                 .apply()
         }
 
     /**
      * Si hay una clave guardada.
      */
-    val hasApiCode: Boolean get() = !apiCode.isNullOrBlank()
+    val hasApiCode: Boolean get() = apiCode != null
+
+    /**
+     * Guarda la clave ya saneada (sin espacios ni saltos de linea al principio o al final).
+     */
+    fun saveApiCode(code: String) {
+        val trimmed = code.trim()
+        if (trimmed.isEmpty()) return
+        apiCode = trimmed
+    }
 
     /**
      * Comprueba la clave y devuelve los datos del usuario.

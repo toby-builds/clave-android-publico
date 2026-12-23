@@ -100,27 +100,10 @@ fun ServiceType.toUsernameGeneratorRequest(
             )
         }
 
+        // Clave: SimpleLogin ya no crea el alias con el SDK; la clave vive en
+        // SimpleLoginClient y la propuesta la pide el generador por su cuenta.
         is ServiceType.SimpleLogin -> {
-            val baseUrl = if (selfHostServerUrl.isNotBlank()) {
-                selfHostServerUrl.prefixHttpsIfNecessary()
-            } else {
-                ServiceType.SimpleLogin.DEFAULT_SIMPLE_LOGIN_URL
-            }
-            this
-                .apiKey
-                .orNullIfBlank()
-                ?.let {
-                    GeneratorRequestResult.Success(
-                        UsernameGeneratorRequest.Forwarded(
-                            service = ForwarderServiceType.SimpleLogin(
-                                apiKey = it,
-                                baseUrl = baseUrl,
-                            ),
-                            website = website,
-                        ),
-                    )
-                }
-                ?: GeneratorRequestResult.MissingField(BitwardenString.api_key.asText())
+            GeneratorRequestResult.MissingField(BitwardenString.api_key.asText())
         }
     }
 }

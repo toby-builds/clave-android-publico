@@ -1441,17 +1441,17 @@ private fun ForwardedEmailAliasTypeContent(
 
             is ServiceType.SimpleLogin -> {
                 val simpleLoginState = usernameTypeState.selectedServiceType
-                BitwardenPasswordField(
-                    label = stringResource(id = BitwardenString.api_key_required_parenthesis),
-                    value = simpleLoginState.apiKey,
-                    onValueChange = forwardedEmailAliasHandlers.onSimpleLoginApiKeyTextChange,
-                    showPasswordTestTag = "ShowForwardedEmailApiSecretButton",
-                    passwordFieldTestTag = "ForwardedEmailApiSecretEntry",
-                    cardStyle = CardStyle.Full,
-                    modifier = Modifier
-                        .standardHorizontalMargin()
-                        .fillMaxWidth(),
-                )
+                if (!simpleLoginState.hasStoredApiKey) {
+                    Text(
+                        text = "La clave de API de SimpleLogin se configura una vez en la " +
+                            "hoja de Alias (+ > Alias).",
+                        style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                        color = BitwardenTheme.colorScheme.text.secondary,
+                        modifier = Modifier
+                            .standardHorizontalMargin()
+                            .padding(bottom = 8.dp),
+                    )
+                }
 
                 simpleLoginState.aliasCounter?.let { counter ->
                     Text(
