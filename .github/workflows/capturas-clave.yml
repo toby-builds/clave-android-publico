@@ -6,6 +6,10 @@ on:
       run_id:
         description: 'ID del run que tiene el artifact clave-apk'
         required: true
+      app_id:
+        description: 'Paquete de la app a capturar; vacio = com.tobybuilds.clave'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -34,8 +38,10 @@ jobs:
 
       - name: Emulador y capturas
         env:
+          CLAVE_PKG: ${{ inputs.app_id }}
           CLAVE_CAPTURE_EMAIL: capturas@nodewarden.test
           CLAVE_CAPTURE_PASSWORD: ${{ secrets.CLAVE_CAPTURE_PASSWORD }}
+          CLAVE_CAPTURE_SL_KEY: ${{ secrets.CLAVE_CAPTURE_SL_KEY }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 29

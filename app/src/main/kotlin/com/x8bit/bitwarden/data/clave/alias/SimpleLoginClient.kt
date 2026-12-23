@@ -60,9 +60,11 @@ class SimpleLoginClient @Inject constructor(
 
     /**
      * Devuelve el contador de alias como "usados/limite", o solo "usados" si no hay limite.
+     *
+     * @param apiCode Clave opcional por peticion; si es nula o vacia, usa la guardada.
      */
-    suspend fun getAliasCounter(): Result<String> = runCatching {
-        val code = requireApiCode()
+    suspend fun getAliasCounter(apiCode: String? = null): Result<String> = runCatching {
+        val code = resolveApiCode(apiCode)
         val stats = json.decodeFromString(
             deserializer = SimpleLoginStats.serializer(),
             string = get(path = "/api/stats", apiCode = code),
@@ -78,18 +80,23 @@ class SimpleLoginClient @Inject constructor(
     /**
      * Devuelve las opciones para crear un alias: si puede, prefijo sugerido y sufijos.
      */
-    suspend fun getAliasOptions(): Result<SimpleLoginAliasOptions> = runCatching {
-        json.decodeFromString(
-            deserializer = SimpleLoginAliasOptions.serializer(),
-            string = get(path = "/api/v5/alias/options", apiCode = requireApiCode()),
-        )
-    }
+    suspend fun getAliasOptions(apiCode: String? = null): Result<SimpleLoginAliasOptions> =
+        runCatching {
+            json.decodeFromString(
+                deserializer = SimpleLoginAliasOptions.serializer(),
+                string = get(path = "/api/v5/alias/options", apiCode = resolveApiCode(apiCode)),
+            )
+        }
 
     /**
      * Crea un alias con [prefix] y el sufijo firmado [signedSuffix] y devuelve su correo.
      */
-    suspend fun createAlias(prefix: String, signedSuffix: String): Result<String> = runCatching {
-        val code = requireApiCode()
+    suspend fun createAlias(
+        prefix: String,
+        signedSuffix: String,
+        apiCode: String? = null,
+    ): Result<String> = runCatching {
+        val code = resolveApiCode(apiCode)
         val mailboxes = json.decodeFromString(
             deserializer = SimpleLoginMailboxes.serializer(),
             string = get(path = "/api/v2/mailboxes", apiCode = code),
@@ -117,6 +124,12 @@ class SimpleLoginClient @Inject constructor(
 
     private fun requireApiCode(): String =
         apiCode?.takeIf { it.isNotBlank() } ?: error("Falta la clave de API de SimpleLogin")
+
+    /**
+     * La clave que se usa en esta peticion: la que llega, o la guardada si no llega ninguna.
+     */
+    private fun resolveApiCode(override: String?): String =
+        override?.takeIf { it.isNotBlank() } ?: requireApiCode()
 
     private suspend fun get(path: String, apiCode: String): String = withContext(Dispatchers.IO) {
         val request = Request

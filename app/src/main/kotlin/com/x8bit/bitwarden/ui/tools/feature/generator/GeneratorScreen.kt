@@ -85,6 +85,10 @@ import com.x8bit.bitwarden.ui.platform.composition.LocalAppResumeStateManager
 import com.x8bit.bitwarden.ui.platform.feature.vaultunlocked.VaultUnlockedGraph
 import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Passphrase.Companion.PASSPHRASE_MAX_NUMBER_OF_WORDS
 import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Passphrase.Companion.PASSPHRASE_MIN_NUMBER_OF_WORDS
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.sp
+import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Username.UsernameType.ForwardedEmailAlias
 import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Username.UsernameType.ForwardedEmailAlias.ServiceType
 import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Username.UsernameType.ForwardedEmailAlias.ServiceTypeOption
 import com.x8bit.bitwarden.ui.tools.feature.generator.handlers.CatchAllEmailHandlers
@@ -455,9 +459,20 @@ private fun CoachMarkScope<ExploreGeneratorCoachMark>.ScrollContent(
         }
 
         item(key = ExploreGeneratorCoachMark.GENERATE_BUTTON) {
+            val simpleLogin = (state.selectedType as? GeneratorState.MainType.Username)
+                ?.selectedType
+                ?.let { usernameType -> usernameType as? ForwardedEmailAlias }
+                ?.selectedServiceType as? ServiceType.SimpleLogin
+            val isSimpleLoginBusy = simpleLogin?.let {
+                it.isCreatingAlias || it.isProposalLoading
+            } ?: false
             GeneratedStringItem(
                 generatedText = state.generatedText,
-                onRegenerateClick = onRegenerateClick,
+                onRegenerateClick = {
+                    if (!isSimpleLoginBusy) {
+                        onRegenerateClick()
+                    }
+                },
                 onShowPreviousCoachMark = onShowPreviousCoachMark,
                 onDismissCoachMark = onDismissCoachMark,
                 onShowNextCoachMark = onShowNextCoachMark,
@@ -466,6 +481,16 @@ private fun CoachMarkScope<ExploreGeneratorCoachMark>.ScrollContent(
                     .standardHorizontalMargin()
                     .fillMaxWidth(),
             )
+            if (simpleLogin?.isAliasProposal == true) {
+                Text(
+                    text = "Aún no está creado: se crea cuando pulsas Usar este nombre de usuario.",
+                    style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                    color = BitwardenTheme.colorScheme.text.secondary,
+                    modifier = Modifier
+                        .standardHorizontalMargin()
+                        .padding(top = 6.dp),
+                )
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
         }
@@ -532,9 +557,21 @@ private fun CoachMarkScope<ExploreGeneratorCoachMark>.ScrollContent(
                         }
 
                         is GeneratorState.MainType.Username -> {
+                            val usernameType =
+                                state.selectedType as? GeneratorState.MainType.Username
+                            val simpleLogin = (usernameType?.selectedType as? ForwardedEmailAlias)
+                                ?.selectedServiceType as? ServiceType.SimpleLogin
+                            val isBusy = simpleLogin?.let {
+                                it.isCreatingAlias || it.isProposalLoading
+                            } ?: false
+                            val label = if (simpleLogin?.isCreatingAlias == true) {
+                                "Creando alias..."
+                            } else {
+                                stringResource(id = BitwardenString.use_this_username)
+                            }
                             BitwardenFilledButton(
-                                label = stringResource(id = BitwardenString.use_this_username),
-                                onClick = onSaveClick,
+                                label = label,
+                                onClick = { if (!isBusy) onSaveClick() },
                                 modifier = Modifier
                                     .testTag(tag = "UseUsernameButton")
                                     .standardHorizontalMargin()
@@ -1403,9 +1440,10 @@ private fun ForwardedEmailAliasTypeContent(
             }
 
             is ServiceType.SimpleLogin -> {
+                val simpleLoginState = usernameTypeState.selectedServiceType
                 BitwardenPasswordField(
                     label = stringResource(id = BitwardenString.api_key_required_parenthesis),
-                    value = usernameTypeState.selectedServiceType.apiKey,
+                    value = simpleLoginState.apiKey,
                     onValueChange = forwardedEmailAliasHandlers.onSimpleLoginApiKeyTextChange,
                     showPasswordTestTag = "ShowForwardedEmailApiSecretButton",
                     passwordFieldTestTag = "ForwardedEmailApiSecretEntry",
@@ -1414,6 +1452,17 @@ private fun ForwardedEmailAliasTypeContent(
                         .standardHorizontalMargin()
                         .fillMaxWidth(),
                 )
+
+                simpleLoginState.aliasCounter?.let { counter ->
+                    Text(
+                        text = "Alias usados: $counter",
+                        style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                        color = BitwardenTheme.colorScheme.text.secondary,
+                        modifier = Modifier
+                            .standardHorizontalMargin()
+                            .padding(top = 6.dp),
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(8.dp))
 

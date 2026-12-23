@@ -11,6 +11,14 @@ on:
         description: 'Servidor por defecto (vacio = el definitivo)'
         required: false
         default: ''
+      app_id:
+        description: 'Paquete (applicationId) de la build; vacio = com.tobybuilds.clave'
+        required: false
+        default: ''
+      app_name:
+        description: 'Nombre visible de la app; vacio = Clave'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -45,6 +53,13 @@ jobs:
             data/src/main/kotlin/com/bitwarden/data/repository/util/EnvironmentUrlDataJsonExtensions.kt
           grep -n "base = " data/src/main/kotlin/com/bitwarden/data/repository/util/EnvironmentUrlDataJsonExtensions.kt
 
+      - name: Nombre visible de la app
+        if: ${{ inputs.app_name != '' }}
+        run: |
+          sed -i "s#<string name=\"app_name\" translatable=\"false\">Clave</string>#<string name=\"app_name\" translatable=\"false\">${{ inputs.app_name }}</string>#" \
+            app/src/main/res/values/strings_non_localized.xml
+          grep -n 'app_name' app/src/main/res/values/strings_non_localized.xml
+
       - name: Firma (keystore del repo)
         run: |
           echo "${{ secrets.CLAVE_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/clave-release.jks"
@@ -62,6 +77,7 @@ jobs:
       - name: Build release APK
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLAVE_APPLICATION_ID: ${{ inputs.app_id }}
           CLAVE_KEYSTORE_PATH: ${{ runner.temp }}/clave-release.jks
           CLAVE_KEYSTORE_PASSWORD: ${{ secrets.CLAVE_KEYSTORE_PASSWORD }}
           CLAVE_KEY_ALIAS: ${{ secrets.CLAVE_KEY_ALIAS }}

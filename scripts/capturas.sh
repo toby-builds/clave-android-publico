@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Capturas de Clave en el emulador: entrada, lista y ficha, con la cuenta de capturas del servidor de prueba.
 set -x
-PKG=com.tobybuilds.clave
+PKG=${CLAVE_PKG:-com.tobybuilds.clave}
 APK=$(ls out/*.apk | head -1)
 mkdir -p shots
 
@@ -152,4 +152,40 @@ adb exec-out screencap -p > shots/12-menu-boveda.png
 python3 scripts/ui_tap.py text "Editar bóveda" || true
 sleep 7
 adb exec-out screencap -p > shots/13-editar-boveda.png
+# Generador -> Alias de correo reenviado -> SimpleLogin: la propuesta NO debe crear el alias.
+adb shell input keyevent 4 || true
+sleep 3
+adb shell input keyevent 4 || true
+sleep 3
+python3 scripts/ui_tap.py text "Generador" || adb shell input tap 504 1576 || true
+sleep 8
+adb exec-out screencap -p > shots/20-generador.png
+adb shell uiautomator dump /sdcard/gen.xml || true
+adb shell cat /sdcard/gen.xml > shots/generador-ui.xml || true
+python3 scripts/ui_tap.py text "Nombre de usuario" || true
+sleep 5
+adb exec-out screencap -p > shots/21-usuario.png
+python3 scripts/ui_tap.py text "Alias de correo reenviado" || true
+sleep 6
+adb exec-out screencap -p > shots/22-alias.png
+python3 scripts/ui_tap.py text "Servicio" || true
+sleep 4
+python3 scripts/ui_tap.py text "SimpleLogin" || true
+sleep 6
+adb exec-out screencap -p > shots/23-simplelogin.png
+if [ -n "$CLAVE_CAPTURE_SL_KEY" ]; then
+  python3 scripts/ui_tap.py edittext 0 || true
+  sleep 2
+  adb shell input text "$CLAVE_CAPTURE_SL_KEY"
+  sleep 3
+  adb shell input keyevent 111 || true
+  sleep 8
+  adb exec-out screencap -p > shots/24-contador.png
+fi
+python3 scripts/ui_tap.py resid "RegenerateValueButton" || true
+sleep 10
+adb exec-out screencap -p > shots/25-propuesta.png
+adb shell uiautomator dump /sdcard/prop.xml || true
+adb shell cat /sdcard/prop.xml > shots/propuesta-ui.xml || true
+
 ls -la shots

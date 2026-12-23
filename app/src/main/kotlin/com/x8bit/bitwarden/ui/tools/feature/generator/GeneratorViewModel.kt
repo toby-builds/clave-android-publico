@@ -20,6 +20,7 @@ import com.x8bit.bitwarden.data.billing.manager.PremiumStateManager
 import com.x8bit.bitwarden.data.billing.manager.UPGRADED_TO_PREMIUM_LEARN_MORE_URL
 import com.x8bit.bitwarden.data.platform.manager.FirstTimeActionManager
 import com.x8bit.bitwarden.data.platform.manager.PolicyManager
+import com.x8bit.bitwarden.data.clave.alias.SimpleLoginClient
 import com.x8bit.bitwarden.data.platform.manager.ReviewPromptManager
 import com.x8bit.bitwarden.data.platform.manager.clipboard.BitwardenClipboardManager
 import com.x8bit.bitwarden.data.platform.manager.model.CoachMarkTourType
@@ -89,6 +90,7 @@ class GeneratorViewModel @AssistedInject constructor(
     private val reviewPromptManager: ReviewPromptManager,
     private val firstTimeActionManager: FirstTimeActionManager,
     private val premiumStateManager: PremiumStateManager,
+    private val simpleLoginClient: SimpleLoginClient,
 ) : BaseViewModel<GeneratorState, GeneratorEvent, GeneratorAction>(
     initialState = savedStateHandle[KEY_STATE] ?: GeneratorState(
         generatedText = NO_GENERATED_TEXT,
@@ -336,23 +338,93 @@ class GeneratorViewModel @AssistedInject constructor(
         sendEvent(GeneratorEvent.NavigateBack)
     }
 
+    // Clave: el alias de SimpleLogin se propone primero y se crea solo al aceptar.
+    private var simpleLoginCreateJob: Job? = null
+    private var simpleLoginPendingPrefix: String? = null
+    private var simpleLoginPendingSignedSuffix: String? = null
+    private var simpleLoginCreatedAlias: String? = null
+
     private fun handleSaveClick() {
-        when (state.selectedType) {
+        when (val selectedType = state.selectedType) {
             is GeneratorState.MainType.Passphrase,
             is GeneratorState.MainType.Password,
                 -> {
                 generatorRepository.emitGeneratorResult(
                     GeneratorResult.Password(state.generatedText),
                 )
+                sendEvent(GeneratorEvent.NavigateBack)
             }
 
             is GeneratorState.MainType.Username -> {
-                generatorRepository.emitGeneratorResult(
-                    GeneratorResult.Username(state.generatedText),
-                )
+                val forwarded = selectedType.selectedType as? ForwardedEmailAlias
+                val simpleLogin = forwarded?.selectedServiceType as? ServiceType.SimpleLogin
+                if (simpleLogin != null) {
+                    handleSimpleLoginSaveClick(simpleLogin = simpleLogin)
+                } else {
+                    generatorRepository.emitGeneratorResult(
+                        GeneratorResult.Username(state.generatedText),
+                    )
+                    sendEvent(GeneratorEvent.NavigateBack)
+                }
             }
         }
-        sendEvent(GeneratorEvent.NavigateBack)
+    }
+
+    private fun handleSimpleLoginSaveClick(simpleLogin: ServiceType.SimpleLogin) {
+        if (simpleLoginCreateJob?.isActive == true) return
+        val existingCreatedAlias = simpleLoginCreatedAlias
+        if (!existingCreatedAlias.isNullOrBlank()) {
+            generatorRepository.emitGeneratorResult(
+                GeneratorResult.Username(existingCreatedAlias),
+            )
+            sendEvent(GeneratorEvent.NavigateBack)
+            return
+        }
+        val prefix = simpleLoginPendingPrefix
+        val signedSuffix = simpleLoginPendingSignedSuffix
+        if (prefix.isNullOrBlank() || signedSuffix.isNullOrBlank()) {
+            sendEvent(
+                GeneratorEvent.ShowSnackbar(
+                    message = "Primero genera una propuesta de alias de SimpleLogin.".asText(),
+                ),
+            )
+            return
+        }
+        val effectiveApiKey = simpleLogin.apiKey.takeIf { it.isNotBlank() }
+        simpleLoginCreateJob = viewModelScope.launch {
+            updateSimpleLoginState { it.copy(isCreatingAlias = true) }
+            simpleLoginClient
+                .createAlias(
+                    prefix = prefix,
+                    signedSuffix = signedSuffix,
+                    apiCode = effectiveApiKey,
+                )
+                .onSuccess { createdEmail ->
+                    simpleLoginCreatedAlias = createdEmail
+                    updateSimpleLoginState {
+                        it.copy(isCreatingAlias = false, isAliasProposal = false)
+                    }
+                    mutableStateFlow.update { currentState ->
+                        currentState.copy(generatedText = createdEmail)
+                    }
+                    refreshSimpleLoginCounter(apiKey = simpleLogin.apiKey)
+                    generatorRepository.emitGeneratorResult(
+                        GeneratorResult.Username(createdEmail),
+                    )
+                    sendEvent(GeneratorEvent.NavigateBack)
+                }
+                .onFailure { throwable ->
+                    updateSimpleLoginState { it.copy(isCreatingAlias = false) }
+                    val detail = throwable.message
+                        ?.takeIf { message -> message.isNotBlank() }
+                        ?: "error desconocido"
+                    sendEvent(
+                        GeneratorEvent.ShowSnackbar(
+                            message = "No se pudo crear el alias: $detail".asText(),
+                        ),
+                    )
+                }
+        }
     }
 
     //endregion Top Level Handlers
@@ -527,6 +599,13 @@ class GeneratorViewModel @AssistedInject constructor(
         }
 
         updateGeneratorMainType(forceRegeneration = forceRegeneration) { updatedSelectedType }
+
+        // Clave: el contador de SimpleLogin se pide al entrar, sin generar nada.
+        val simpleLogin = (updatedSelectedType.selectedType as? ForwardedEmailAlias)
+            ?.selectedServiceType as? ServiceType.SimpleLogin
+        if (simpleLogin != null) {
+            refreshSimpleLoginCounter(apiKey = simpleLogin.apiKey)
+        }
     }
 
     private fun savePasswordOptionsToDisk(password: GeneratorState.MainType.Password) {
@@ -1215,12 +1294,17 @@ class GeneratorViewModel @AssistedInject constructor(
                 )
             }
 
-            ForwardedEmailAlias.ServiceTypeOption.SIMPLE_LOGIN -> updateForwardedEmailAliasType {
-                ForwardedEmailAlias(
-                    selectedServiceType = SimpleLogin(
-                        apiKey = options.simpleLoginApiKey.orEmpty(),
-                    ),
-                )
+            ForwardedEmailAlias.ServiceTypeOption.SIMPLE_LOGIN -> {
+                clearSimpleLoginPendingProposal()
+                val apiKey = options.simpleLoginApiKey.orEmpty()
+                updateForwardedEmailAliasType {
+                    ForwardedEmailAlias(
+                        selectedServiceType = SimpleLogin(
+                            apiKey = apiKey,
+                        ),
+                    )
+                }
+                refreshSimpleLoginCounter(apiKey = apiKey)
             }
         }
     }
@@ -1470,6 +1554,114 @@ class GeneratorViewModel @AssistedInject constructor(
         }
     }
 
+    private fun clearSimpleLoginPendingProposal() {
+        simpleLoginPendingPrefix = null
+        simpleLoginPendingSignedSuffix = null
+        simpleLoginCreatedAlias = null
+        updateSimpleLoginState {
+            it.copy(
+                isProposalLoading = false,
+                isCreatingAlias = false,
+                isAliasProposal = false,
+            )
+        }
+    }
+
+    private fun updateSimpleLoginState(
+        transform: (ServiceType.SimpleLogin) -> ServiceType.SimpleLogin,
+    ) {
+        mutableStateFlow.update { currentState ->
+            val usernameType = currentState.selectedType as? GeneratorState.MainType.Username
+                ?: return@update currentState
+            val forwarded = usernameType.selectedType as? ForwardedEmailAlias
+                ?: return@update currentState
+            val simpleLogin = forwarded.selectedServiceType as? ServiceType.SimpleLogin
+                ?: return@update currentState
+            currentState.copy(
+                selectedType = usernameType.copy(
+                    selectedType = forwarded.copy(
+                        selectedServiceType = transform(simpleLogin),
+                    ),
+                ),
+            )
+        }
+    }
+
+    private fun refreshSimpleLoginCounter(apiKey: String) {
+        val effectiveApiKey = apiKey.takeIf { it.isNotBlank() }
+        if (effectiveApiKey == null && !simpleLoginClient.hasApiCode) {
+            updateSimpleLoginState { it.copy(aliasCounter = null) }
+            return
+        }
+        viewModelScope.launch {
+            simpleLoginClient
+                .getAliasCounter(apiCode = effectiveApiKey)
+                .onSuccess { counter ->
+                    updateSimpleLoginState { it.copy(aliasCounter = counter) }
+                }
+                .onFailure {
+                    updateSimpleLoginState { it.copy(aliasCounter = null) }
+                }
+        }
+    }
+
+    private fun requestSimpleLoginProposal(simpleLogin: ServiceType.SimpleLogin) {
+        val effectiveApiKey = simpleLogin.apiKey.takeIf { it.isNotBlank() }
+        if (effectiveApiKey == null && !simpleLoginClient.hasApiCode) {
+            clearSimpleLoginPendingProposal()
+            mutableStateFlow.update { it.copy(generatedText = NO_GENERATED_TEXT) }
+            sendEvent(
+                GeneratorEvent.ShowSnackbar(
+                    message = "Primero escribe la clave de API de SimpleLogin.".asText(),
+                ),
+            )
+            return
+        }
+        clearSimpleLoginPendingProposal()
+        updateSimpleLoginState { it.copy(isProposalLoading = true) }
+        viewModelScope.launch {
+            simpleLoginClient
+                .getAliasOptions(apiCode = effectiveApiKey)
+                .onSuccess { options ->
+                    val suffixOption = options.suffixes.firstOrNull()
+                    if (!options.canCreate || suffixOption == null) {
+                        updateSimpleLoginState {
+                            it.copy(isProposalLoading = false, isAliasProposal = false)
+                        }
+                        sendEvent(
+                            GeneratorEvent.ShowSnackbar(
+                                message = "Tu cuenta ya no puede crear mas alias.".asText(),
+                            ),
+                        )
+                        return@onSuccess
+                    }
+                    val prefix = options.prefixSuggestion.ifBlank { "alias" }
+                    simpleLoginPendingPrefix = prefix
+                    simpleLoginPendingSignedSuffix = suffixOption.signedSuffix
+                    val proposal = "$prefix@${suffixOption.suffix}"
+                    updateSimpleLoginState {
+                        it.copy(isProposalLoading = false, isAliasProposal = true)
+                    }
+                    mutableStateFlow.update { currentState ->
+                        currentState.copy(generatedText = proposal)
+                    }
+                }
+                .onFailure { throwable ->
+                    updateSimpleLoginState {
+                        it.copy(isProposalLoading = false, isAliasProposal = false)
+                    }
+                    val detail = throwable.message
+                        ?.takeIf { message -> message.isNotBlank() }
+                        ?: "error desconocido"
+                    sendEvent(
+                        GeneratorEvent.ShowSnackbar(
+                            message = "No se pudo proponer el alias: $detail".asText(),
+                        ),
+                    )
+                }
+        }
+    }
+
     //endregion SimpleLogin Service Specific Handlers
 
     //region Plus Addressed Email Specific Handlers
@@ -1573,7 +1765,17 @@ class GeneratorViewModel @AssistedInject constructor(
                             saveForwardedEmailAliasServiceTypeToDisk(
                                 forwardedEmailAlias = selectedType,
                             )
-                            if (forceRegeneration) {
+                            val simpleLogin =
+                                selectedType.selectedServiceType as? ServiceType.SimpleLogin
+                            if (simpleLogin != null) {
+                                if (forceRegeneration) {
+                                    requestSimpleLoginProposal(simpleLogin = simpleLogin)
+                                } else {
+                                    mutableStateFlow.update {
+                                        it.copy(generatedText = NO_GENERATED_TEXT)
+                                    }
+                                }
+                            } else if (forceRegeneration) {
                                 generateForwardedEmailAlias(
                                     allowErrorsWhenMissingValues = allowErrorsWhenMissingValues,
                                     alias = selectedType,
@@ -2364,6 +2566,10 @@ data class GeneratorState(
                         data class SimpleLogin(
                             val apiKey: String = "",
                             val selfHostServerUrl: String = "",
+                            val aliasCounter: String? = null,
+                            val isProposalLoading: Boolean = false,
+                            val isCreatingAlias: Boolean = false,
+                            val isAliasProposal: Boolean = false,
                         ) : ServiceType(), Parcelable {
                             override val displayStringResId: Int
                                 get() = ServiceTypeOption.SIMPLE_LOGIN.labelRes
