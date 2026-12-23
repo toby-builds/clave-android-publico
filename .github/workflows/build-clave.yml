@@ -56,9 +56,10 @@ jobs:
       - name: Nombre visible de la app
         if: ${{ inputs.app_name != '' }}
         run: |
-          sed -i "s#<string name=\"app_name\" translatable=\"false\">Clave</string>#<string name=\"app_name\" translatable=\"false\">${{ inputs.app_name }}</string>#" \
-            app/src/main/res/values/strings_non_localized.xml
-          grep -n 'app_name' app/src/main/res/values/strings_non_localized.xml
+          for f in app/src/main/res/values/strings_non_localized.xml app/src/release/res/values/strings_non_localized.xml; do
+            sed -i "s#<string name=\"app_name\" translatable=\"false\">Clave</string>#<string name=\"app_name\" translatable=\"false\">${{ inputs.app_name }}</string>#" "$f"
+            grep -n 'app_name' "$f"
+          done
 
       - name: Firma (keystore del repo)
         run: |

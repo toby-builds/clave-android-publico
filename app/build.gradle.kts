@@ -118,6 +118,11 @@ configure<ApplicationExtension> {
                 keyPassword = System.getenv("CLAVE_KEY_PASSWORD")
                     ?: System.getenv("CLAVE_KEYSTORE_PASSWORD")
             }
+            // Clave: v1 + v2 + v3 para que instale en cualquier telefono (algunos
+            // instaladores de fabrica rechazan los APK firmados solo con v2).
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
         getByName("debug") {
             keyAlias = "androiddebugkey"
