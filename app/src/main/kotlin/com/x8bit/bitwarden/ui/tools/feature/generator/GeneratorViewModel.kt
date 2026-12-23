@@ -43,7 +43,7 @@ import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Us
 import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Username.UsernameType.ForwardedEmailAlias.ServiceType.FastMail
 import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Username.UsernameType.ForwardedEmailAlias.ServiceType.FirefoxRelay
 import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Username.UsernameType.ForwardedEmailAlias.ServiceType.ForwardEmail
-import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Username.UsernameType.ForwardedEmailAlias.ServiceType.SimpleLogin
+import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Username.UsernameType.ForwardedEmailAlias.SimpleLogin
 import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Username.UsernameType.PlusAddressedEmail
 import com.x8bit.bitwarden.ui.tools.feature.generator.GeneratorState.MainType.Username.UsernameType.RandomWord
 import com.x8bit.bitwarden.ui.tools.feature.generator.model.GeneratorMode
@@ -357,7 +357,7 @@ class GeneratorViewModel @AssistedInject constructor(
 
             is GeneratorState.MainType.Username -> {
                 val forwarded = selectedType.selectedType as? ForwardedEmailAlias
-                val simpleLogin = forwarded?.selectedServiceType as? ServiceType.SimpleLogin
+                val simpleLogin = forwarded?.selectedServiceType as? SimpleLogin
                 if (simpleLogin != null) {
                     handleSimpleLoginSaveClick(simpleLogin = simpleLogin)
                 } else {
@@ -370,7 +370,7 @@ class GeneratorViewModel @AssistedInject constructor(
         }
     }
 
-    private fun handleSimpleLoginSaveClick(simpleLogin: ServiceType.SimpleLogin) {
+    private fun handleSimpleLoginSaveClick(simpleLogin: SimpleLogin) {
         if (simpleLoginCreateJob?.isActive == true) return
         val existingCreatedAlias = simpleLoginCreatedAlias
         if (!existingCreatedAlias.isNullOrBlank()) {
@@ -602,7 +602,7 @@ class GeneratorViewModel @AssistedInject constructor(
 
         // Clave: el contador de SimpleLogin se pide al entrar, sin generar nada.
         val simpleLogin = (updatedSelectedType.selectedType as? ForwardedEmailAlias)
-            ?.selectedServiceType as? ServiceType.SimpleLogin
+            ?.selectedServiceType as? SimpleLogin
         if (simpleLogin != null) {
             refreshSimpleLoginCounter(apiKey = simpleLogin.apiKey)
         }
@@ -1568,14 +1568,14 @@ class GeneratorViewModel @AssistedInject constructor(
     }
 
     private fun updateSimpleLoginState(
-        transform: (ServiceType.SimpleLogin) -> ServiceType.SimpleLogin,
+        transform: (SimpleLogin) -> SimpleLogin,
     ) {
         mutableStateFlow.update { currentState ->
             val usernameType = currentState.selectedType as? GeneratorState.MainType.Username
                 ?: return@update currentState
             val forwarded = usernameType.selectedType as? ForwardedEmailAlias
                 ?: return@update currentState
-            val simpleLogin = forwarded.selectedServiceType as? ServiceType.SimpleLogin
+            val simpleLogin = forwarded.selectedServiceType as? SimpleLogin
                 ?: return@update currentState
             currentState.copy(
                 selectedType = usernameType.copy(
@@ -1605,7 +1605,7 @@ class GeneratorViewModel @AssistedInject constructor(
         }
     }
 
-    private fun requestSimpleLoginProposal(simpleLogin: ServiceType.SimpleLogin) {
+    private fun requestSimpleLoginProposal(simpleLogin: SimpleLogin) {
         val effectiveApiKey = simpleLogin.apiKey.takeIf { it.isNotBlank() }
         if (effectiveApiKey == null && !simpleLoginClient.hasApiCode) {
             clearSimpleLoginPendingProposal()
@@ -1766,7 +1766,7 @@ class GeneratorViewModel @AssistedInject constructor(
                                 forwardedEmailAlias = selectedType,
                             )
                             val simpleLogin =
-                                selectedType.selectedServiceType as? ServiceType.SimpleLogin
+                                selectedType.selectedServiceType as? SimpleLogin
                             if (simpleLogin != null) {
                                 if (forceRegeneration) {
                                     requestSimpleLoginProposal(simpleLogin = simpleLogin)
