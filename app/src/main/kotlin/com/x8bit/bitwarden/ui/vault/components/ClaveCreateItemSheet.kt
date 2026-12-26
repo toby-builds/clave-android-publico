@@ -199,7 +199,11 @@ fun ClaveCreateItemSheet(
     val aliasState by aliasViewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(key1 = Unit) { aliasViewModel.refreshCounter() }
     LaunchedEffect(key1 = showAlias) {
-        if (showAlias) aliasViewModel.loadOptions()
+        if (showAlias) {
+            aliasViewModel.refreshCounter()
+            aliasViewModel.refreshAliases()
+            aliasViewModel.loadOptions()
+        }
     }
     val options: List<ClaveCreateOption> = (
         if (showMore) CLAVE_MORE_OPTIONS else CLAVE_MAIN_OPTIONS
@@ -233,6 +237,7 @@ fun ClaveCreateItemSheet(
                     onServiceSelected = aliasViewModel::selectService,
                     onApiCodeChange = aliasViewModel::updateApiCodeField,
                     onSaveApiCode = aliasViewModel::saveApiCode,
+                    onRefreshAliases = aliasViewModel::refreshAliases,
                     onPrefixChange = aliasViewModel::updatePrefix,
                     onSuffixSelected = aliasViewModel::selectSuffix,
                     onCreateAlias = aliasViewModel::createAlias,
