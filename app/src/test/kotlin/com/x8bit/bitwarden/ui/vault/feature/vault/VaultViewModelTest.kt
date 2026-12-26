@@ -5194,6 +5194,7 @@ class VaultViewModelTest : BaseViewModelTest() {
             userNotificationPolicyManager = userNotificationPolicyManager,
             buildInfoManager = buildInfoManager,
             featureFlagManager = featureFlagManager,
+            entryCustomIconRepository = mockk(relaxed = true),
         )
 }
 
