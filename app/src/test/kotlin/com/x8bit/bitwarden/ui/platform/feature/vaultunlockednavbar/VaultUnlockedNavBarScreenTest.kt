@@ -45,6 +45,7 @@ class VaultUnlockedNavBarScreenTest : BitwardenComposeTest() {
             VaultUnlockedNavBarScreen(
                 viewModel = viewModel,
                 bottomNavigationController = tabNavigationControllers,
+                onAddItemClick = {}, onCategoriesClick = {},
             ) { _ ->
                 Text(text = "Content for ${rootNavigationController.backStack.last()}")
             }
