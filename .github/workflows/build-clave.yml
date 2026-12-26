@@ -78,7 +78,7 @@ jobs:
       - name: Unit tests for Clave alias changes
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :app:testStandardDebugUnitTest --tests "com.x8bit.bitwarden.data.clave.alias.SimpleLoginClientTest" --no-daemon
+        run: ./gradlew :app:testFdroidDebugUnitTest --tests "com.x8bit.bitwarden.data.clave.alias.SimpleLoginClientTest" --no-daemon
 
       - name: Build release APK
         env:
