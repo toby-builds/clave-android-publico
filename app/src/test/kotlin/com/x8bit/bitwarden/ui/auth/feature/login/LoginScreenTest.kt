@@ -69,6 +69,7 @@ class LoginScreenTest : BitwardenComposeTest() {
         ) {
             LoginScreen(
                 onNavigateBack = { onNavigateBackCalled = true },
+                onNavigateToEnvironment = {},
                 onNavigateToMasterPasswordHint = { onNavigateToMasterPasswordHintCalled = true },
                 onNavigateToEnterpriseSignOn = { onNavigateToEnterpriseSignOnCalled = true },
                 onNavigateToLoginWithDevice = { onNavigateToLoginWithDeviceCalled = true },
