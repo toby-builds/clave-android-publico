@@ -3,6 +3,9 @@ package com.x8bit.bitwarden.ui.vault.components
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.x8bit.bitwarden.data.clave.alias.DuckDuckGoClient
+import com.x8bit.bitwarden.data.clave.alias.SimpleLoginAlias
+import com.x8bit.bitwarden.data.clave.alias.SimpleLoginAliasQuota
+import com.x8bit.bitwarden.data.clave.alias.SimpleLoginApiException
 import com.x8bit.bitwarden.data.clave.alias.SimpleLoginClient
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +38,11 @@ data class ClaveAliasState(
     val service: AliasService = AliasService.SIMPLE_LOGIN,
     val hasApiCode: Boolean = false,
     val counter: String? = null,
+    val aliases: List<SimpleLoginAlias> = emptyList(),
+    val quota: SimpleLoginAliasQuota? = null,
+    val isRefreshingAliases: Boolean = false,
+    val aliasListError: String? = null,
+    val successMessage: String? = null,
     val apiCodeField: String = "",
     val isLoading: Boolean = false,
     val error: String? = null,
@@ -80,6 +88,11 @@ class ClaveAliasViewModel @Inject constructor(
                 service = service,
                 hasApiCode = hasKey,
                 counter = null,
+                aliases = emptyList(),
+                quota = null,
+                isRefreshingAliases = false,
+                aliasListError = null,
+                successMessage = null,
                 apiCodeField = "",
                 error = null,
                 createdAlias = null,
@@ -87,6 +100,7 @@ class ClaveAliasViewModel @Inject constructor(
         }
         if (service == AliasService.SIMPLE_LOGIN) {
             refreshCounter()
+            refreshAliases()
             loadOptions()
         }
     }
@@ -105,12 +119,61 @@ class ClaveAliasViewModel @Inject constructor(
         }
         viewModelScope.launch {
             simpleLoginClient
-                .getAliasCounter()
-                .onSuccess { counter ->
-                    _state.update { it.copy(hasApiCode = true, counter = counter) }
+                .getAliasQuota()
+                .onSuccess { quota ->
+                    _state.update {
+                        it.copy(
+                            hasApiCode = true,
+                            counter = quota.counterText,
+                            quota = quota,
+                            error = null,
+                        )
+                    }
                 }
-                .onFailure {
-                    _state.update { it.copy(hasApiCode = true, counter = null) }
+                .onFailure { failure ->
+                    _state.update {
+                        it.copy(
+                            counter = null,
+                            quota = null,
+                            hasApiCode = it.hasApiCode && !failure.isInvalidSimpleLoginKey(),
+                            error = failure.simpleLoginKeyValidationMessage(),
+                        )
+                    }
+                }
+        }
+    }
+
+    /**
+     * Carga todas las paginas de alias existentes desde SimpleLogin.
+     */
+    fun refreshAliases() {
+        if (_state.value.service != AliasService.SIMPLE_LOGIN) return
+        if (!simpleLoginClient.hasApiCode) {
+            _state.update { it.copy(hasApiCode = false, aliases = emptyList(), isRefreshingAliases = false) }
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(isRefreshingAliases = true, aliasListError = null) }
+            simpleLoginClient
+                .getAliases()
+                .onSuccess { aliases ->
+                    _state.update {
+                        it.copy(
+                            hasApiCode = true,
+                            aliases = aliases,
+                            isRefreshingAliases = false,
+                            aliasListError = null,
+                        )
+                    }
+                }
+                .onFailure { failure ->
+                    _state.update {
+                        it.copy(
+                            hasApiCode = it.hasApiCode && !failure.isInvalidSimpleLoginKey(),
+                            isRefreshingAliases = false,
+                            aliasListError = failure.simpleLoginKeyValidationMessage(),
+                        )
+                    }
                 }
         }
     }
@@ -139,9 +202,13 @@ class ClaveAliasViewModel @Inject constructor(
                         )
                     }
                 }
-                .onFailure { error ->
+                .onFailure { failure ->
                     _state.update {
-                        it.copy(isLoading = false, error = error.message)
+                        it.copy(
+                            isLoading = false,
+                            hasApiCode = it.hasApiCode && !failure.isInvalidSimpleLoginKey(),
+                            error = failure.simpleLoginKeyValidationMessage(),
+                        )
                     }
                 }
         }
@@ -151,7 +218,7 @@ class ClaveAliasViewModel @Inject constructor(
      * Guarda el texto que se escribe en el campo de la clave.
      */
     fun updateApiCodeField(value: String) {
-        _state.update { it.copy(apiCodeField = value) }
+        _state.update { it.copy(apiCodeField = value, error = null, successMessage = null) }
     }
 
     /**
@@ -161,7 +228,7 @@ class ClaveAliasViewModel @Inject constructor(
         val code = _state.value.apiCodeField.trim()
         if (code.isEmpty()) return
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+            _state.update { it.copy(isLoading = true, error = null, successMessage = null) }
             when (_state.value.service) {
                 AliasService.SIMPLE_LOGIN -> {
                     simpleLoginClient
@@ -169,16 +236,23 @@ class ClaveAliasViewModel @Inject constructor(
                         .onSuccess {
                             simpleLoginClient.saveApiCode(code)
                             _state.update {
-                                it.copy(hasApiCode = true, isLoading = false, apiCodeField = "")
+                                it.copy(
+                                    hasApiCode = true,
+                                    isLoading = false,
+                                    apiCodeField = "",
+                                    error = null,
+                                    successMessage = "Clave válida y guardada de forma cifrada en este dispositivo.",
+                                )
                             }
                             refreshCounter()
+                            refreshAliases()
                             loadOptions()
                         }
-                        .onFailure { error ->
+                        .onFailure { failure ->
                             _state.update {
                                 it.copy(
                                     isLoading = false,
-                                    error = "Esa clave no vale: ${error.message ?: "sin detalle"}",
+                                    error = failure.simpleLoginKeyValidationMessage(),
                                 )
                             }
                         }
@@ -244,6 +318,7 @@ class ClaveAliasViewModel @Inject constructor(
                         .onSuccess { email ->
                             _state.update { it.copy(isLoading = false, createdAlias = email) }
                             refreshCounter()
+                            refreshAliases()
                         }
                         .onFailure { error ->
                             _state.update {
@@ -279,4 +354,18 @@ class ClaveAliasViewModel @Inject constructor(
     fun clearCreatedAlias() {
         _state.update { it.copy(createdAlias = null) }
     }
+}
+
+private fun Throwable.isInvalidSimpleLoginKey(): Boolean =
+    this is SimpleLoginApiException && statusCode in setOf(401, 403)
+
+private fun Throwable.simpleLoginKeyValidationMessage(): String = when {
+    this is SimpleLoginApiException && statusCode in setOf(401, 403) ->
+        "SimpleLogin rechazó la clave. Compruébala y vuelve a guardarla."
+    this is SimpleLoginApiException ->
+        "SimpleLogin respondió con un error. Intenta actualizar de nuevo."
+    this is java.io.IOException ->
+        "No se pudo conectar con SimpleLogin. Revisa internet e intenta de nuevo."
+    else ->
+        "No se pudo validar la clave con SimpleLogin. Intenta de nuevo."
 }
