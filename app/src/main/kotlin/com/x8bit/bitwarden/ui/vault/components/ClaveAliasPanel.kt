@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitwarden.ui.platform.theme.BitwardenTheme
@@ -43,6 +44,7 @@ fun ClaveAliasPanel(
     onServiceSelected: (AliasService) -> Unit,
     onApiCodeChange: (String) -> Unit,
     onSaveApiCode: () -> Unit,
+    onRefreshAliases: () -> Unit,
     onPrefixChange: (String) -> Unit,
     onSuffixSelected: (Int) -> Unit,
     onCreateAlias: () -> Unit,
@@ -119,6 +121,7 @@ fun ClaveAliasPanel(
                 onValueChange = onApiCodeChange,
                 label = { Text(text = "Clave de API (${state.service.displayName})") },
                 singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(height = 12.dp))
@@ -139,6 +142,92 @@ fun ClaveAliasPanel(
                 style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
                 color = BitwardenTheme.colorScheme.text.secondary,
             )
+            Spacer(modifier = Modifier.height(height = 12.dp))
+
+            if (state.service == AliasService.SIMPLE_LOGIN) {
+                state.quota?.let { quota ->
+                    val usageText = quota.limit?.let {
+                        "Ocupados: ${quota.used}/$it · Libres: ${quota.available}"
+                    } ?: "Alias en uso: ${quota.used}"
+                    Text(
+                        text = usageText,
+                        style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                        color = BitwardenTheme.colorScheme.text.secondary,
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "Tus alias",
+                        style = BitwardenTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                        color = BitwardenTheme.colorScheme.text.primary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = onRefreshAliases,
+                        enabled = !state.isRefreshingAliases,
+                    ) {
+                        Text(text = "Actualizar")
+                    }
+                }
+                state.aliasListError?.let { message ->
+                    Text(
+                        text = message,
+                        style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                        color = BitwardenTheme.colorScheme.status.error,
+                    )
+                }
+                if (state.isRefreshingAliases) {
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(size = 20.dp))
+                    }
+                } else if (state.aliases.isEmpty() && state.aliasListError == null) {
+                    Text(
+                        text = "No tienes alias en esta cuenta de SimpleLogin.",
+                        style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                        color = BitwardenTheme.colorScheme.text.secondary,
+                    )
+                }
+                state.aliases.forEach { alias ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                color = BitwardenTheme.colorScheme.background.secondary,
+                                shape = RoundedCornerShape(size = 10.dp),
+                            )
+                            .padding(all = 12.dp),
+                    ) {
+                        val title = alias.name?.takeIf { it.isNotBlank() && it != alias.email }
+                        if (title != null) {
+                            Text(
+                                text = title,
+                                style = BitwardenTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                color = BitwardenTheme.colorScheme.text.primary,
+                            )
+                            Spacer(modifier = Modifier.height(height = 2.dp))
+                        }
+                        Text(
+                            text = alias.email,
+                            style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                            color = BitwardenTheme.colorScheme.text.primary,
+                        )
+                        Text(
+                            text = if (alias.enabled) "Ocupado" else "Ocupado · desactivado",
+                            style = BitwardenTheme.typography.bodySmall,
+                            color = BitwardenTheme.colorScheme.text.secondary,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(height = 8.dp))
+                }
+                Spacer(modifier = Modifier.height(height = 8.dp))
+            }
+
             Spacer(modifier = Modifier.height(height = 12.dp))
 
             val created = state.createdAlias
@@ -266,6 +355,15 @@ fun ClaveAliasPanel(
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(size = 20.dp))
             }
+        }
+
+        state.successMessage?.let { message ->
+            Spacer(modifier = Modifier.height(height = 12.dp))
+            Text(
+                text = message,
+                style = BitwardenTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                color = BitwardenTheme.colorScheme.text.secondary,
+            )
         }
 
         state.error?.let { message ->
