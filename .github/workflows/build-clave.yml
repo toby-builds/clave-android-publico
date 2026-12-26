@@ -95,6 +95,7 @@ jobs:
           mkdir -p out
           find app/build/outputs -name '*.apk' -exec cp {} out/ \;
           ls -la out
+          sha256sum out/*.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
