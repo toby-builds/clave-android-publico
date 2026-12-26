@@ -496,6 +496,7 @@ class SettingsViewModelTest : BaseViewModelTest() {
         specialCircumstanceManager = specialCircumstanceManager,
         authRepository = authRepository,
         premiumStateManager = premiumStateManager,
+        vaultRepository = mockk(relaxed = true), networkConnectionManager = mockk(relaxed = true),
     )
 }
 
