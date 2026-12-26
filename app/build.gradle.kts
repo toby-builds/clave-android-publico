@@ -354,6 +354,7 @@ dependencies {
     testImplementation(libs.junit.vintage)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk.mockk)
+    testImplementation(libs.square.okhttp.mockwebserver)
     testImplementation(libs.robolectric.robolectric)
     testImplementation(libs.square.turbine)
 
