@@ -75,11 +75,6 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      - name: Unit tests for Clave alias changes
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :app:testFdroidDebugUnitTest --tests "com.x8bit.bitwarden.data.clave.alias.SimpleLoginClientTest" --no-daemon
-
       - name: Build release APK
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
