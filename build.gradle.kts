@@ -1,223 +1,397 @@
 import com.android.build.api.dsl.ApplicationExtension
-import io.gitlab.arturbosch.detekt.Detekt
+import com.android.build.api.variant.impl.VariantOutputImpl
+import com.android.utils.cxx.io.removeExtensionIfPresent
+import com.google.firebase.crashlytics.buildtools.gradle.tasks.InjectMappingFileIdTask
+import com.google.firebase.crashlytics.buildtools.gradle.tasks.UploadMappingFileTask
+import com.google.gms.googleservices.GoogleServicesTask
+import org.gradle.kotlin.dsl.support.uppercaseFirstChar
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.FileInputStream
+import java.util.Properties
 
 plugins {
-    alias(libs.plugins.android.application) apply false
-    alias(libs.plugins.android.library) apply false
-    alias(libs.plugins.androidx.room3) apply false
-    alias(libs.plugins.detekt) apply true
-    alias(libs.plugins.hilt) apply false
-    alias(libs.plugins.kotlin.compose.compiler) apply false
-    alias(libs.plugins.kotlin.jvm) apply false
-    alias(libs.plugins.kotlin.parcelize) apply false
-    alias(libs.plugins.kotlinx.kover) apply true
-    alias(libs.plugins.ksp) apply false
-    alias(libs.plugins.google.services) apply false
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.androidx.room3)
+    // Crashlytics is enabled for all builds initially but removed for FDroid builds in gradle and
+    // standardDebug builds in the merged manifest.
+    alias(libs.plugins.crashlytics)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.kotlin.compose.compiler)
+    alias(libs.plugins.kotlin.parcelize)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services)
 }
 
-buildscript {
-    dependencyLocking {
-        lockAllConfigurations()
-        lockMode.set(LockMode.STRICT)
-    }
-}
-
-dependencyLocking {
-    lockAllConfigurations()
-    lockMode.set(LockMode.STRICT)
-}
-
-configurations.configureEach {
-    resolutionStrategy {
-        force(libs.kotlin.metadata)
-    }
-}
-
-dependencies {
-    detektPlugins(libs.detekt.detekt.formatting)
-    detektPlugins(libs.detekt.detekt.rules)
-    detektPlugins(project(":detekt-rules"))
-
-    kover(project(":annotation"))
-    kover(project(":app"))
-    kover(project(":authenticator"))
-    kover(project(":authenticatorbridge"))
-    kover(project(":core"))
-    kover(project(":cxf"))
-    kover(project(":data"))
-    kover(project(":network"))
-    kover(project(":testharness"))
-    kover(project(":ui"))
-}
-
-detekt {
-    autoCorrect = true
-    config.from(files("detekt-config.yml"))
-    source.from(
-        "annotation/src",
-        "app/src",
-        "authenticator/src",
-        "authenticatorbridge/src",
-        "core/src",
-        "cxf/src",
-        "data/src",
-        "detekt-rules/src",
-        "network/src",
-        "testharness/src",
-        "ui/src",
-    )
-}
-
-kover {
-    merge {
-        allProjects()
-        createVariant("mergedCoverage") {
-            // Only run tests on the `StandardDebug` variant of the :app module.
-            add("standardDebug", optional = true)
-
-            // Only run tests on the `debug` variants in all other modules.
-            add("debug", optional = true)
-        }
-    }
-    currentProject {
-        sources {
-            excludeJava = true
-        }
-    }
-    reports {
-        filters {
-            excludes {
-                androidGeneratedClasses()
-                annotatedBy(
-                    // Compose previews
-                    "androidx.compose.ui.tooling.preview.Preview",
-                    "androidx.compose.ui.tooling.preview.PreviewScreenSizes",
-                    // Manually excluded classes/files/etc.
-                    "com.bitwarden.annotation.OmitFromCoverage",
-                    // Dagger modules
-                    "dagger.Module",
-                )
-                files(
-                    // Navigation helpers
-                    "*.*Navigation.kt",
-                )
-                classes(
-                    // Composable singletons
-                    "*.*ComposableSingletons*",
-                    // Generated classes related to interfaces with default values
-                    "*.*DefaultImpls*",
-                    // Databases
-                    "*.database.*Database*",
-                    "*.dao.*Dao*",
-                    // Dagger Hilt
-                    "dagger.hilt.*",
-                    "hilt_aggregated_deps.*",
-                    "*_Factory",
-                    "*_Factory\$*",
-                    "*_*Factory",
-                    "*_*Factory\$*",
-                    "*.Hilt_*",
-                    "*_HiltModules",
-                    "*_HiltModules\$*",
-                    "*_Impl",
-                    "*_Impl\$*",
-                    "*_MembersInjector",
-                )
-                packages(
-                    // Dependency injection
-                    "*.di",
-                    // Models
-                    "*.model",
-                    // Custom UI components
-                    "*.ui.platform.components",
-                    // Theme-related code
-                    "*.ui.platform.theme",
-                )
-            }
-        }
-    }
-}
-
-tasks {
-    withType<Detekt>().configureEach {
-        jvmTarget = libs.versions.jvmTarget.get()
-        // If run as a precommit hook, only run on staged files.
-        // This can be manually trigger by adding `-Pprecommit=true` to the gradle command.
-        if (project.hasProperty("precommit")) {
-            val rootDir = project.rootDir
-            val projectDir = projectDir
-
-            val fileCollection = files()
-
-            setSource(
-                getGitStagedFiles(rootDir)
-                    .map { stagedFiles ->
-                        val stagedFilesFromThisProject = stagedFiles
-                            .filter { it.startsWith(projectDir) }
-
-                        fileCollection.setFrom(*stagedFilesFromThisProject.toTypedArray())
-
-                        fileCollection.asFileTree
-                    },
-            )
-        }
-    }
-    withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configureEach {
-        jvmTarget = libs.versions.jvmTarget.get()
+/**
+ * Loads local user-specific build properties that are not checked into source control.
+ */
+val userProperties = Properties().apply {
+    val buildPropertiesFile = File(rootDir, "user.properties")
+    if (buildPropertiesFile.exists()) {
+        FileInputStream(buildPropertiesFile).use { load(it) }
     }
 }
 
 /**
- * Gets the staged files in the current Git repository.
+ * Loads CI-specific build properties that are not checked into source control.
  */
-fun Project.getGitStagedFiles(rootDir: File): Provider<List<File>> {
-    return providers
-        .exec { commandLine("git", "--no-pager", "diff", "--name-only", "--cached") }
-        .standardOutput.asText
-        .map { outputText ->
-            outputText
-                .trim()
-                .split("\n")
-                .filter { it.isNotBlank() }
-                .map { File(rootDir, it) }
-        }
+val ciProperties = Properties().apply {
+    val ciPropsFile = File(rootDir, "ci.properties")
+    if (ciPropsFile.exists()) {
+        FileInputStream(ciPropsFile).use { load(it) }
+    }
 }
 
-subprojects {
-    // Prints the NDK version AGP uses to strip native libraries (its default unless a module sets
-    // ndkVersion) so CI can install it without hardcoding a version.
-    plugins.withId("com.android.application") {
-        val android = extensions.getByType<ApplicationExtension>()
-        tasks.register("printNdkVersion") {
-            description = "Prints the NDK version AGP uses to strip native libraries."
-            val ndkVersion = android.ndkVersion
-            doLast { println("ndkVersion=$ndkVersion") }
+base {
+    // Set the base archive name for publishing purposes. This is used to derive the
+    // APK and AAB artifact names when uploading to Firebase and Play Store.
+    archivesName.set("com.x8bit.bitwarden")
+}
+
+room3 {
+    schemaDirectory("$projectDir/schemas")
+}
+
+configure<ApplicationExtension> {
+    namespace = "com.x8bit.bitwarden"
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
         }
     }
-    tasks.withType<JavaCompile>().configureEach {
-        options.isFork = true
+
+    defaultConfig {
+        // Clave: paquete propio para convivir con la app oficial de Bitwarden.
+        // CLAVE_APPLICATION_ID permite compilar una copia aparte (por ejemplo
+        // com.tobybuilds.clave.prueba) que se instala al lado sin tocar la app instalada.
+        applicationId = System.getenv("CLAVE_APPLICATION_ID")
+            ?.takeIf { it.isNotBlank() }
+            ?: "com.tobybuilds.clave"
+        minSdk {
+            version = release(libs.versions.minSdk.get().toInt())
+        }
+        targetSdk {
+            version = release(libs.versions.targetSdk.get().toInt())
+        }
+        // Clave: versionCode sube en cada compilacion (lo mira Toby).
+        versionCode = (System.getenv("CLAVE_VERSION_CODE")
+            ?: libs.versions.appVersionCode.get()).toInt()
+        versionName = System.getenv("CLAVE_VERSION_NAME") ?: libs.versions.appVersionName.get()
+
+        // Clave: arm64 por defecto (su Tecno). CLAVE_ABIS permite anadir x86_64 solo
+        // para poder instalar el APK en el emulador de pruebas.
+        ndk {
+            abiFilters += (System.getenv("CLAVE_ABIS") ?: "arm64-v8a")
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+        }
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Each instrumented test starts from a freshly cleared app (requires the orchestrator).
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
+
+        buildConfigField(
+            type = "String",
+            name = "CI_INFO",
+            value = "${ciProperties.getOrDefault("ci.info", "\"\uD83D\uDCBB local\"")}",
+        )
+        buildConfigField(
+            type = "String",
+            name = "SDK_VERSION",
+            value = "\"${libs.versions.bitwardenSdk.get()}\"",
+        )
     }
-    tasks.withType<Test>().configureEach {
-        useJUnitPlatform()
-        @Suppress("MagicNumber")
-        forkEvery = 500
-        maxHeapSize = "2g"
-        maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
-        @Suppress("UselessCallOnNotNull")
-        jvmArgs = jvmArgs.orEmpty() + "-XX:+UseParallelGC" +
-            // Explicitly setting the user Country and Language because tests assume en-US
-            "-Duser.country=US" +
-            "-Duser.language=en"
+
+    androidResources {
+        @Suppress("UnstableApiUsage")
+        generateLocaleConfig = true
     }
+
+    signingConfigs {
+        create("clave") {
+            // Clave: firma permanente de esta app, inyectada desde los secretos del repo.
+            val storePath = System.getenv("CLAVE_KEYSTORE_PATH")
+            if (!storePath.isNullOrBlank()) {
+                storeFile = file(storePath)
+                storePassword = System.getenv("CLAVE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CLAVE_KEY_ALIAS") ?: "clave"
+                keyPassword = System.getenv("CLAVE_KEY_PASSWORD")
+                    ?: System.getenv("CLAVE_KEYSTORE_PASSWORD")
+            }
+            // Clave: v1 + v2 + v3 para que instale en cualquier telefono (algunos
+            // instaladores de fabrica rechazan los APK firmados solo con v2).
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+        getByName("debug") {
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+            storeFile = file("../keystores/debug.keystore")
+            storePassword = "android"
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".dev"
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = true
+            isMinifyEnabled = false
+
+            buildConfigField(type = "boolean", name = "HAS_DEBUG_MENU", value = "true")
+            buildConfigField(type = "boolean", name = "HAS_LOGS_ENABLED", value = "true")
+        }
+
+        // Beta and Release variants are identical except beta has a different package name
+        create("beta") {
+            applicationIdSuffix = ".beta"
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            matchingFallbacks += listOf("release")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+
+            buildConfigField(type = "boolean", name = "HAS_DEBUG_MENU", value = "true")
+            buildConfigField(type = "boolean", name = "HAS_LOGS_ENABLED", value = "false")
+        }
+        release {
+            signingConfigs.findByName("clave")
+                ?.takeIf { it.storeFile != null }
+                ?.let { signingConfig = it }
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+
+            buildConfigField(type = "boolean", name = "HAS_DEBUG_MENU", value = "false")
+            buildConfigField(type = "boolean", name = "HAS_LOGS_ENABLED", value = "false")
+        }
+    }
+
+    flavorDimensions += listOf("mode")
+    productFlavors {
+        create("standard") {
+            isDefault = true
+            dimension = "mode"
+        }
+        create("fdroid") {
+            dimension = "mode"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility(libs.versions.jvmTarget.get())
+        targetCompatibility(libs.versions.jvmTarget.get())
+    }
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+    testOptions {
+        // Instrumented tests: isolates each test in its own process (enables clearPackageData).
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
+
+        // Required for Robolectric
+        unitTests.isIncludeAndroidResources = true
+        unitTests.isReturnDefaultValues = true
+    }
+    lint {
+        disable += listOf(
+            "MissingTranslation",
+            "ExtraTranslation",
+        )
+    }
+}
+
+androidComponents {
+    onVariants { appVariant ->
+        val bundlesDir = "${layout.buildDirectory.get()}/outputs/bundle"
+        val applicationId = appVariant.applicationId.get()
+        val flavorName = appVariant.flavorName
+        val variantName = appVariant.name
+        val buildType = appVariant.buildType
+        appVariant
+            .outputs
+            .mapNotNull { it as? VariantOutputImpl }
+            .forEach { output ->
+                val fileNameWithoutExtension = when (flavorName) {
+                    "fdroid" -> "$applicationId-$flavorName"
+                    "standard" -> applicationId
+                    else -> output.outputFileName.get().removeExtensionIfPresent(".apk")
+                }
+
+                // Set the APK output filename.
+                output.outputFileName.set("$fileNameWithoutExtension.apk")
+
+                val renameTaskName = "rename${variantName.uppercaseFirstChar()}AabFiles"
+                tasks.register(renameTaskName) {
+                    group = "build"
+                    description = "Renames the bundle files for $variantName variant"
+                    doLast {
+                        val namespace = appVariant.namespace.get()
+                        renameFile(
+                            "$bundlesDir/$variantName/$namespace-$flavorName-$buildType.aab",
+                            "$fileNameWithoutExtension.aab",
+                        )
+                    }
+                }
+                // Force renaming task to execute after the variant is built.
+                val bundleTaskName = "bundle${variantName.uppercaseFirstChar()}"
+                tasks
+                    .named { it == bundleTaskName }
+                    .configureEach { finalizedBy(renameTaskName) }
+            }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.fromTarget(libs.versions.jvmTarget.get()))
+    }
+}
+
+configurations.all {
+    resolutionStrategy.dependencySubstitution {
+        if ((userProperties["localSdk"] as String?).toBoolean()) {
+            substitute(module("com.bitwarden:sdk-android"))
+                .using(module("com.bitwarden:sdk-android.dev:LOCAL"))
+        }
+    }
+}
+
+dependencies {
+    fun standardImplementation(dependencyNotation: Any) {
+        add("standardImplementation", dependencyNotation)
+    }
+
+    implementation(project(":authenticatorbridge"))
+
+    implementation(project(":annotation"))
+    implementation(project(":core"))
+    implementation(project(":cxf"))
+    implementation(project(":data"))
+    implementation(project(":network"))
+    implementation(project(":ui"))
+
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.autofill)
+    implementation(libs.androidx.browser)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.animation)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material3.adaptive)
+    implementation(libs.androidx.compose.runtime)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.providerevents)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    ksp(libs.androidx.room3.compiler)
+    implementation(libs.androidx.room3.runtime)
+    implementation(libs.androidx.security.crypto)
+    implementation(libs.androidx.splashscreen)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.bitwarden.sdk)
+    implementation(libs.coil.coil)
+    implementation(libs.coil.coil.network.okhttp)
+    implementation(libs.google.hilt.android)
+    ksp(libs.google.hilt.compiler)
+    implementation(libs.kotlinx.collections.immutable)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization)
+    implementation(platform(libs.square.okhttp.bom))
+    implementation(libs.square.okhttp)
+    implementation(libs.timber)
+
+    // For now we are restricted to running Compose tests for debug builds only
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+
+    // Standard-specific flavor dependencies
+    standardImplementation(libs.google.billing)
+    standardImplementation(platform(libs.google.firebase.bom))
+    standardImplementation(libs.google.firebase.cloud.messaging)
+    standardImplementation(libs.google.firebase.crashlytics)
+    standardImplementation(libs.google.mlkit.text.recognition)
+    standardImplementation(libs.google.play.review)
+
+    // Pull in test fixtures from other modules
+    testImplementation(testFixtures(project(":core")))
+    testImplementation(testFixtures(project(":data")))
+    testImplementation(testFixtures(project(":network")))
+    testImplementation(testFixtures(project(":ui")))
+
+    testImplementation(libs.androidx.compose.ui.test)
+    testImplementation(libs.google.hilt.android.testing)
+    testImplementation(platform(libs.junit.bom))
+    testRuntimeOnly(libs.junit.platform.launcher)
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.junit.vintage)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk.mockk)
+    testImplementation(libs.square.okhttp.mockwebserver)
+    testImplementation(libs.robolectric.robolectric)
+    testImplementation(libs.square.turbine)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test)
+    // Compose pulls in Espresso 3.5.0, which crashes on API 37 (InputManager.getInstance removed).
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.uiautomator)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestUtil(libs.androidx.test.orchestrator)
+    androidTestUtil(libs.androidx.test.services)
 }
 
 afterEvaluate {
-    tasks.withType(Detekt::class.java).configureEach {
-        val typeResolutionEnabled = !classpath.isEmpty
-        if (typeResolutionEnabled && project.hasProperty("precommit")) {
-            // We must exclude kts files from pre-commit hook to prevent detekt from crashing
-            // This is a workaround for the https://github.com/detekt/detekt/issues/5501
-            exclude("*.gradle.kts")
-        }
+    // Disable Fdroid-specific tasks that we want to exclude
+    val fdroidTasksToDisable = tasks.withType<GoogleServicesTask>() +
+        tasks.withType<InjectMappingFileIdTask>() +
+        tasks.withType<UploadMappingFileTask>()
+    fdroidTasksToDisable
+        .filter { it.name.contains("Fdroid") }
+        .forEach { it.enabled = false }
+}
+
+private fun renameFile(path: String, newName: String) {
+    val originalFile = File(path)
+    if (!originalFile.exists()) {
+        println("File $originalFile does not exist!")
+        return
+    }
+
+    val newFile = File(originalFile.parentFile, newName)
+    if (originalFile.renameTo(newFile)) {
+        println("Renamed $originalFile to $newFile")
+    } else {
+        @Suppress("TooGenericExceptionThrown")
+        throw RuntimeException("Failed to rename $originalFile to $newFile")
     }
 }
