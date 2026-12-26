@@ -12,12 +12,15 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val BASE_URL = "https://app.simplelogin.io"
 private const val KEY_API_CODE = "clave_simplelogin_api_code"
 private const val JSON_CONTENT_TYPE = "application/json"
+private const val ALIASES_PAGE_SIZE = 20
+private const val MAX_ALIAS_PAGES = 500
 
 /**
  * Cliente de la API de SimpleLogin: cuenta los alias usados, el limite del plan y crea alias.
@@ -30,6 +33,7 @@ class SimpleLoginClient @Inject constructor(
 ) {
     private val json: Json = Json { ignoreUnknownKeys = true }
     private val client: OkHttpClient = OkHttpClient()
+    internal var baseUrl: String = BASE_URL
 
     /**
      * La clave de API de SimpleLogin, o `null` si no hay ninguna guardada.
@@ -71,11 +75,9 @@ class SimpleLoginClient @Inject constructor(
     }
 
     /**
-     * Devuelve el contador de alias como "usados/limite", o solo "usados" si no hay limite.
-     *
-     * @param apiCode Clave opcional por peticion; si es nula o vacia, usa la guardada.
+     * Devuelve el uso y el limite de alias de la cuenta.
      */
-    suspend fun getAliasCounter(apiCode: String? = null): Result<String> = runCatching {
+    suspend fun getAliasQuota(apiCode: String? = null): Result<SimpleLoginAliasQuota> = runCatching {
         val code = resolveApiCode(apiCode)
         val stats = json.decodeFromString(
             deserializer = SimpleLoginStats.serializer(),
@@ -85,8 +87,39 @@ class SimpleLoginClient @Inject constructor(
             deserializer = SimpleLoginUserInfo.serializer(),
             string = get(path = "/api/user_info", apiCode = code),
         )
-        val limit = user.maxAliasFreePlan
-        if (!user.isPremium && limit > 0) "${stats.nbAlias}/$limit" else "${stats.nbAlias}"
+        val limit = user.maxAliasFreePlan.takeIf { !user.isPremium && it > 0 }
+        SimpleLoginAliasQuota(
+            used = stats.nbAlias,
+            limit = limit,
+            isPremium = user.isPremium,
+        )
+    }
+
+    /**
+     * Devuelve el contador en el formato usado/limite, o solo usados si la cuenta no tiene ese limite.
+     */
+    suspend fun getAliasCounter(apiCode: String? = null): Result<String> =
+        getAliasQuota(apiCode = apiCode).map { it.counterText }
+
+    /**
+     * Obtiene todos los alias de la cuenta, recorriendo las paginas de hasta veinte.
+     */
+    suspend fun getAliases(apiCode: String? = null): Result<List<SimpleLoginAlias>> = runCatching {
+        val code = resolveApiCode(apiCode)
+        val aliases = mutableListOf<SimpleLoginAlias>()
+        var pageId = 0
+        while (pageId < MAX_ALIAS_PAGES) {
+            val page = json.decodeFromString(
+                deserializer = SimpleLoginAliases.serializer(),
+                string = get(path = "/api/v2/aliases?page_id=$pageId", apiCode = code),
+            ).aliases
+            aliases += page
+            if (page.size < ALIASES_PAGE_SIZE) {
+                return@runCatching aliases.distinctBy { it.id?.toString() ?: it.email.lowercase() }
+            }
+            pageId += 1
+        }
+        error("La lista de SimpleLogin supero el maximo de paginas admitido")
     }
 
     /**
@@ -146,7 +179,7 @@ class SimpleLoginClient @Inject constructor(
     private suspend fun get(path: String, apiCode: String): String = withContext(Dispatchers.IO) {
         val request = Request
             .Builder()
-            .url("$BASE_URL$path")
+            .url("$baseUrl$path")
             .header("Authentication", apiCode)
             .header("Accept", JSON_CONTENT_TYPE)
             .get()
@@ -158,7 +191,7 @@ class SimpleLoginClient @Inject constructor(
         withContext(Dispatchers.IO) {
             val request = Request
                 .Builder()
-                .url("$BASE_URL$path")
+                .url("$baseUrl$path")
                 .header("Authentication", apiCode)
                 .header("Accept", JSON_CONTENT_TYPE)
                 .post(body.toRequestBody(JSON_CONTENT_TYPE.toMediaType()))
@@ -170,11 +203,7 @@ class SimpleLoginClient @Inject constructor(
         client.newCall(request).execute().use { response ->
             val text = response.body.string()
             if (!response.isSuccessful) {
-                val message = runCatching {
-                    json.decodeFromString(deserializer = SimpleLoginError.serializer(), string = text)
-                        .error
-                }.getOrNull()
-                error(message ?: "SimpleLogin respondio ${response.code}")
+                throw SimpleLoginApiException(statusCode = response.code)
             }
             return text
         }
@@ -239,13 +268,38 @@ data class SimpleLoginMailbox(
     @SerialName("default") val isDefault: Boolean = false,
 )
 
+data class SimpleLoginAliasQuota(
+    val used: Int,
+    val limit: Int?,
+    val isPremium: Boolean,
+) {
+    val available: Int? get() = limit?.let { (it - used).coerceAtLeast(0) }
+    val counterText: String get() = limit?.let { "$used/$it" } ?: used.toString()
+}
+
 /**
- * Un alias recien creado.
+ * Resultado paginado de la lista de alias.
+ */
+@Serializable
+data class SimpleLoginAliases(
+    val aliases: List<SimpleLoginAlias> = emptyList(),
+)
+
+/**
+ * Error HTTP que devuelve SimpleLogin.
+ */
+class SimpleLoginApiException(val statusCode: Int) : IOException("SimpleLogin respondio HTTP $statusCode")
+
+/**
+ * Alias existente o recien creado.
  */
 @Serializable
 data class SimpleLoginAlias(
     val id: JsonElement? = null,
     val email: String = "",
+    val name: String? = null,
+    val enabled: Boolean = true,
+    val note: String? = null,
 )
 
 @Serializable
@@ -253,9 +307,4 @@ private data class CreateAliasBody(
     @SerialName("alias_prefix") val aliasPrefix: String,
     @SerialName("signed_suffix") val signedSuffix: String,
     @SerialName("mailbox_ids") val mailboxIds: List<JsonElement>,
-)
-
-@Serializable
-private data class SimpleLoginError(
-    val error: String? = null,
 )
